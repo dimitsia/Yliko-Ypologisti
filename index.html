@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Περιφερειακές Συσκευές &amp; Υλικό Υπολογιστή (Hardware)</title>
+  <!-- Φόρτωση Tailwind CSS για γρήγορο, καθαρό και responsive σχεδιασμό -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Ελληνική γραμματοσειρά Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      50% { transform: translateX(7px); }
+      75% { transform: translateX(-4px); }
+    }
+    .shake-card {
+      animation: gentleShake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Περιφερειακές Συσκευές &amp; Υλικό Υπολογιστή
+          </h1>
+        <!-- Συνολικός μετρητής προόδου (10 ταξινόμηση + 8 βρες εικόνα + 6 ζευγάρια + 8 κρυπτόλεξο = 32) -->
+        <div class="w-full md:w-96 bg-slate-100 border border-slate-200 rounded-2xl p-3">
+          <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
+            <span>Συνολική πρόοδος</span>
+            <div class="flex items-center gap-2">
+              <span id="overall-progress-text" class="text-sky-700">0 / 32 (0%)</span>
+              <button type="button" id="sound-toggle-btn" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition" aria-pressed="false">
+                Ήχος: ΝΑΙ
+              </button>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overall-progress-bar-wrap">
+            <div id="overall-progress-bar" class="h-full bg-sky-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 mt-1.5">
+            <span id="overall-detail-sort">Ταξινόμηση: 0/10</span>
+            <span id="overall-detail-find">Εικόνα: 0/8</span>
+            <span id="overall-detail-pairs">Ζευγάρια: 0/6</span>
+            <span id="overall-detail-ws">Κρυπτόλεξο: 0/8</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Καρτέλες πλοήγησης των 7 ενοτήτων -->
+      <nav aria-label="Ενότητες μαθήματος" class="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+        <button type="button" data-tab="sec5" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-sky-600 text-white border-sky-600 shadow-sm">
+          <span>1. Θεωρία</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/20 text-white">2</span>
+        </button>
+        <button type="button" data-tab="sec1" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>2. Ταξινόμηση</span>
+          <span id="badge-sec1" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0/10</span>
+        </button>
+        <button type="button" data-tab="sec2" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>3. Βρες την εικόνα</span>
+          <span id="badge-sec2" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0/8</span>
+        </button>
+        <button type="button" data-tab="sec3" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>4. Ζευγάρια</span>
+          <span id="badge-sec3" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0/6</span>
+        </button>
+        <button type="button" data-tab="sec4" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>5. Wordwall</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">4</span>
+        </button>
+        <button type="button" data-tab="sec6" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>6. Κρυπτόλεξο</span>
+          <span id="badge-sec6" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0/8</span>
+        </button>
+        <button type="button" data-tab="sec7" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>7. Κουίζ Κ.Μ.</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">1</span>
+        </button>
+        <button type="button" data-tab="sec8" class="tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50">
+          <span>8. Παζλ</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">1</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Κύριο περιεχόμενο -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- ==================== ΕΝΟΤΗΤΑ 2: ΤΑΞΙΝΟΜΗΣΗ ΠΕΡΙΦΕΡΕΙΑΚΩΝ ==================== -->
+    <section id="sec1" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Ενότητα 2 — Ταξινόμηση Περιφερειακών</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Σύρε μια συσκευή στην κατάλληλη κατηγορία <strong>ή</strong> πάτησε πάνω της και μετά πάτησε το κουτί της κατηγορίας.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold" id="sort-score-pill">
+              Σκορ: 0 / 10
+            </span>
+            <button type="button" id="sort-reset-btn" class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+              Επαναφορά
+            </button>
+          </div>
+        </div>
+
+        <!-- Άμεση ανατροφοδότηση και επεξήγηση -->
+        <div id="sort-feedback" class="mt-4 rounded-xl border border-sky-200 bg-sky-50 text-sky-900 px-4 py-3 text-sm" aria-live="polite">
+          Επίλεξε μια συσκευή από τη λίστα για να ξεκινήσεις.
+        </div>
+
+        <!-- Δεξαμενή συσκευών προς ταξινόμηση -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-700">Συσκευές προς ταξινόμηση</h3>
+            <span id="selected-device-hint" class="text-xs font-medium text-sky-700">Καμία επιλεγμένη συσκευή</span>
+          </div>
+          <div id="device-pool" class="flex flex-wrap gap-2.5 min-h-[64px] p-3.5 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+            <!-- Γεμίζει δυναμικά από JS -->
+          </div>
+        </div>
+
+        <!-- Οι 3 κατηγορίες περιφερειακών -->
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="drop-zone rounded-2xl border-2 border-blue-200 bg-blue-50/50 p-4 transition cursor-pointer" data-category="input" tabindex="0">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-bold text-blue-900">Συσκευές Εισόδου</h3>
+                <p class="text-xs text-blue-700">Στέλνουν δεδομένα στον υπολογιστή</p>
+              </div>
+              <span class="zone-count text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">0</span>
+            </div>
+            <div class="zone-items flex flex-wrap gap-2 min-h-[56px] pt-1"></div>
+          </div>
+
+          <div class="drop-zone rounded-2xl border-2 border-amber-200 bg-amber-50/50 p-4 transition cursor-pointer" data-category="output" tabindex="0">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-bold text-amber-900">Συσκευές Εξόδου</h3>
+                <p class="text-xs text-amber-700">Παρουσιάζουν αποτελέσματα στον χρήστη</p>
+              </div>
+              <span class="zone-count text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">0</span>
+            </div>
+            <div class="zone-items flex flex-wrap gap-2 min-h-[56px] pt-1"></div>
+          </div>
+
+          <div class="drop-zone rounded-2xl border-2 border-violet-200 bg-violet-50/50 p-4 transition cursor-pointer" data-category="io" tabindex="0">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="font-bold text-violet-900">Εισόδου – Εξόδου</h3>
+                <p class="text-xs text-violet-700">Δέχονται εντολές και προβάλλουν ταυτόχρονα</p>
+              </div>
+              <span class="zone-count text-xs font-bold px-2.5 py-1 rounded-full bg-violet-100 text-violet-800">0</span>
+            </div>
+            <div class="zone-items flex flex-wrap gap-2 min-h-[56px] pt-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 3: ΒΡΕΣ ΤΗΝ ΕΙΚΟΝΑ (8 ΓΥΡΟΙ) ==================== -->
+    <section id="sec2" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">3. Βρες την εικόνα</h2>
+          <div class="flex items-center gap-2">
+            <span class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-extrabold" id="find-score-pill">
+              0 / 8
+            </span>
+            <button type="button" id="find-restart-btn" class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+              Πάλι
+            </button>
+          </div>
+        </div>
+
+        <!-- Μεγάλη λέξη-στόχος + κουμπί εκφώνησης -->
+        <div class="mt-5 rounded-2xl bg-sky-50 border-2 border-sky-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-center sm:text-left">
+            <span id="find-round-label" class="text-xs font-extrabold uppercase tracking-wider text-sky-700">Γύρος 1 / 8</span>
+            <div id="find-target-word" class="text-3xl sm:text-5xl font-extrabold tracking-wide text-slate-900 mt-1">
+              ΠΟΝΤΙΚΙ
+            </div>
+          </div>
+
+          <button type="button" id="find-speak-btn" class="p-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-base sm:text-lg font-extrabold flex items-center gap-2.5 shadow-sm transition">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <span>Άκουσε</span>
+          </button>
+        </div>
+
+        <!-- 3 μεγάλες κάρτες SVG χωρίς κείμενο -->
+        <div id="find-options-grid" class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Γεμίζει από JS -->
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div id="find-feedback" class="text-base sm:text-lg font-extrabold text-slate-700 min-h-[28px]" aria-live="polite"></div>
+          <button type="button" id="find-next-btn" class="hidden p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold shadow-sm transition">
+            Επόμενο →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 4: ΤΑΙΡΙΑΞΕ ΤΑ ΖΕΥΓΑΡΙΑ (6 ΖΕΥΓΑΡΙΑ) ==================== -->
+    <section id="sec3" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">4. Ταίριαξε τα ζευγάρια</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-extrabold" id="pairs-score-pill">
+              0 / 6
+            </span>
+            <button type="button" id="pairs-restart-btn" class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+              Νέο ανακάτεμα
+            </button>
+            <label for="user-images-input" class="p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold cursor-pointer shadow-sm transition">
+              + Εικόνες τάξης
+            </label>
+            <input id="user-images-input" type="file" multiple accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <div id="pairs-feedback" class="mt-3 text-base font-extrabold text-sky-800 min-h-[26px]" aria-live="polite">
+          Εικόνα + λέξη
+        </div>
+
+        <!-- 12 μεγάλες κάρτες (6 εικόνες + 6 ετικέτες) -->
+        <div id="pairs-grid" class="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+          <!-- Γεμίζει από JS -->
+        </div>
+
+        <!-- Προαιρετικές εικόνες τάξης -->
+        <div id="class-images-wrap" class="hidden mt-6 pt-5 border-t border-slate-200">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">Εικόνες τάξης</h3>
+          <div id="class-images-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 5: ΔΡΑΣΤΗΡΙΟΤΗΤΕΣ WORDWALL ==================== -->
+    <section id="sec4" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h2 class="text-xl font-bold text-slate-900">Ενότητα 5 — Wordwall</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Παίξε τις δραστηριότητες εδώ (αν κάποια δεν φορτώνει μέσα στη σελίδα, πάτησε «Νέα καρτέλα»).
+        </p>
+
+        <div id="wordwall-grid" class="mt-6 grid grid-cols-1 gap-6">
+          <!-- Οι κάρτες Wordwall δημιουργούνται από JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 1: ΘΕΩΡΙΑ ==================== -->
+    <section id="sec5" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Ενότητα 1 — Θεωρία</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Βοήθημα μελέτης στο NotebookLM και η ενότητα για την Κεντρική Μονάδα.
+          </p>
+        </div>
+
+        <!-- Σύνδεσμος NotebookLM -->
+        <article class="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">NotebookLM — Υλικό &amp; Περιφερειακές</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Σημειώσεις και ερωτήσεις μελέτης (ανοίγει σε νέα καρτέλα).
+            </p>
+          </div>
+          <a href="https://notebooklm.link.google/KgxVoODZLwii" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold text-center shrink-0 transition">
+            Άνοιγμα NotebookLM
+          </a>
+        </article>
+
+        <!-- Ενότητα: Κεντρική Μονάδα -->
+        <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Κεντρική Μονάδα</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                Το «κουτί» του υπολογιστή που φιλοξενεί τα βασικά εσωτερικά εξαρτήματα.
+              </p>
+            </div>
+            <a href="https://plhroforikh.gr/games/kentriki-monada.html" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+              Νέα καρτέλα
+            </a>
+          </div>
+
+          <!-- Σύντομες κάρτες θεωρίας -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+              <h4 class="text-sm font-bold text-slate-900">Μητρική πλακέτα</h4>
+              <p class="text-xs text-slate-600 mt-1">Συνδέει όλα τα εξαρτήματα μεταξύ τους.</p>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+              <h4 class="text-sm font-bold text-slate-900">Επεξεργαστής (CPU)</h4>
+              <p class="text-xs text-slate-600 mt-1">Το «μυαλό» που εκτελεί εντολές και υπολογισμούς.</p>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+              <h4 class="text-sm font-bold text-slate-900">Μνήμη RAM</h4>
+              <p class="text-xs text-slate-600 mt-1">Προσωρινή μνήμη για όσα τρέχουν τώρα.</p>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5">
+              <h4 class="text-sm font-bold text-slate-900">Τροφοδοτικό</h4>
+              <p class="text-xs text-slate-600 mt-1">Δίνει ρεύμα στα μέρη της κεντρικής μονάδας.</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-2 sm:p-3">
+            <iframe src="https://plhroforikh.gr/games/kentriki-monada.html" title="Κεντρική Μονάδα (plhroforikh.gr)" allowfullscreen frameborder="0" style="max-width: 100%" class="w-full h-[380px] sm:h-[440px] rounded-xl block mx-auto"></iframe>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 6: ΚΡΥΠΤΟΛΕΞΟ (ΤΥΠΟΥ LEARNINGAPPS) ==================== -->
+    <section id="sec6" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">6. Κρυπτόλεξο</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Σύρε από το 1ο στο τελευταίο γράμμα <strong>ή</strong> πάτησε το 1ο και μετά το τελευταίο γράμμα.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm sm:text-base font-extrabold" id="ws-score-pill">
+              0 / 8
+            </span>
+            <button type="button" id="ws-restart-btn" class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition">
+              Νέο πλέγμα
+            </button>
+          </div>
+        </div>
+
+        <div id="ws-feedback" class="mt-4 rounded-xl border border-sky-200 bg-sky-50 text-sky-900 px-4 py-3 text-sm font-semibold" aria-live="polite">
+          Βρες τις 8 λέξεις οριζόντια ή κάθετα.
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Πλέγμα γραμμάτων 10x10 -->
+          <div class="lg:col-span-8 flex justify-center">
+            <div id="ws-grid" class="grid grid-cols-10 gap-1 sm:gap-1.5 w-full max-w-[460px] select-none touch-none bg-slate-100 p-2 sm:p-3 rounded-2xl border border-slate-200">
+              <!-- Γεμίζει από JS -->
+            </div>
+          </div>
+
+          <!-- Λίστα λέξεων προς εύρεση (τύπου LearningApps) -->
+          <div class="lg:col-span-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <h3 class="text-sm font-extrabold text-slate-800 mb-3">Λέξεις προς εύρεση</h3>
+            <ul id="ws-word-list" class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+              <!-- Γεμίζει από JS -->
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 7: ΚΟΥΙΖ ΚΕΝΤΡΙΚΗ ΜΟΝΑΔΑ ==================== -->
+    <section id="sec7" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">7. Κουίζ Κεντρική Μονάδα</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Επανάληψη στα εξαρτήματα και τη λειτουργία της Κεντρικής Μονάδας.
+            </p>
+          </div>
+          <a href="https://plhroforikh.gr/games/quiz-kentriki-monada.html" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+            Νέα καρτέλα
+          </a>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-2 sm:p-3">
+          <iframe src="https://plhroforikh.gr/games/quiz-kentriki-monada.html" title="Κουίζ Κεντρική Μονάδα (plhroforikh.gr)" allowfullscreen frameborder="0" style="max-width: 100%" class="w-full h-[380px] sm:h-[440px] rounded-xl block mx-auto"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ΕΝΟΤΗΤΑ 8: ΠΑΖΛ (JIGSAWPLANET) ==================== -->
+    <section id="sec8" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">8. Παζλ</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Συναρμολόγησε το παζλ (αν ο JigsawPlanet ζητήσει πλήρη οθόνη ή δεν φορτώσει μέσα στη σελίδα, πάτησε «Νέα καρτέλα»).
+            </p>
+          </div>
+          <a href="https://www.jigsawplanet.com/?rc=play&pid=217889e55b1c" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+            Νέα καρτέλα
+          </a>
+        </div>
+
+        <!-- Προεπισκόπηση παζλ JigsawPlanet -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <span style="display:inline-block;margin:0;width:160px;text-align:center" class="shrink-0">
+              <a href="https://www.jigsawplanet.com/?rc=play&amp;pid=217889e55b1c" target="_blank" rel="noopener noreferrer" style="display:inline-block;position:relative">
+                <img alt="preview" style="display:block;box-shadow:2px 2px 4px rgba(0,0,0,.4)" src="https://im.jigsawplanet.com/?rc=img&amp;pid=217889e55b1c&amp;size=160" class="rounded-lg" onerror="this.src='https://placehold.co/160x120/e2e8f0/334155?text=Puzzle'" />
+                <span style="position:absolute;right:4px;bottom:4px;font:bold 120% Verdana,sans-serif;white-space:nowrap;filter:drop-shadow(1px 1px 2px #000)">
+                  <span style="color:#fff;vertical-align:middle">35</span>
+                  <img style="width:1.5em;height:1.5em;vertical-align:middle" src="https://www.jigsawplanet.com/img/shapes/10.svg" alt="piece" onerror="this.style.display='none'" />
+                </span>
+              </a>
+              <a style="display:block;margin-top:.2em;overflow-wrap:break-word" href="https://www.jigsawplanet.com/?rc=play&amp;pid=217889e55b1c" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-sky-700 hover:underline">
+                Υπολογιστής
+              </a>
+            </span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Υπολογιστής (35 κομμάτια)</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                Παίξε απευθείας παρακάτω ή άνοιξε το παζλ σε νέα καρτέλα από την προεπισκόπηση.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-2 sm:p-3">
+          <iframe src="https://www.jigsawplanet.com/?rc=play&amp;pid=217889e55b1c&amp;view=iframe" title="Παζλ JigsawPlanet" allowfullscreen frameborder="0" style="width:100%;height:600px;max-width:100%" class="rounded-xl block mx-auto"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox / Modal για μεγέθυνση διαγραμμάτων και εικόνων -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs p-4 sm:p-6 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div id="lightbox-dialog" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200">
+        <div>
+          <h3 id="lightbox-title" class="text-base sm:text-lg font-bold text-slate-900">Προβολή</h3>
+          <p id="lightbox-caption" class="text-xs sm:text-sm text-slate-600"></p>
+        </div>
+        <button type="button" id="lightbox-close-btn" aria-label="Κλείσιμο προβολής" class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold leading-none transition">
+          X
+        </button>
+      </div>
+      <div id="lightbox-body" class="p-4 sm:p-6 overflow-auto flex items-center justify-center bg-slate-50">
+        <!-- Περιεχόμενο lightbox -->
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 text-xs text-slate-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <span>Πληροφορική • Περιφερειακές Συσκευές &amp; Υλικό Υπολογιστή</span>
+      <span>Συμβουλή: Μπορείς να επαναλάβεις όσες φορές θέλεις τις ασκήσεις.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------- ΔΕΔΟΜΕΝΑ ΕΝΟΤΗΤΑΣ 1 (10 ΣΥΣΚΕΥΕΣ) -------------------- */
+      const DEVICES = [
+        {
+          id: 'keyboard',
+          name: 'Πληκτρολόγιο',
+          category: 'input',
+          explanation: 'Το πληκτρολόγιο στέλνει γράμματα, αριθμούς και συντομεύσεις στον υπολογιστή.',
+        },
+        {
+          id: 'mouse',
+          name: 'Ποντίκι',
+          category: 'input',
+          explanation: 'Το ποντίκι μεταφέρει κίνηση και κλικ για να ελέγχουμε τον δείκτη.',
+        },
+        {
+          id: 'microphone',
+          name: 'Μικρόφωνο',
+          category: 'input',
+          explanation: 'Το μικρόφωνο μετατρέπει τη φωνή σε ψηφιακό σήμα εισόδου.',
+        },
+        {
+          id: 'scanner',
+          name: 'Σαρωτής',
+          category: 'input',
+          explanation: 'Ο σαρωτής (scanner) διαβάζει ένα χάρτινο έγγραφο και το περνά στον υπολογιστή ως εικόνα.',
+        },
+        {
+          id: 'webcam',
+          name: 'Κάμερα Web',
+          category: 'input',
+          explanation: 'Η κάμερα Web καταγράφει βίντεο και το στέλνει στον υπολογιστή.',
+        },
+        {
+          id: 'monitor',
+          name: 'Οθόνη',
+          category: 'output',
+          explanation: 'Η απλή οθόνη προβάλλει εικόνα και κείμενο από τον υπολογιστή.',
+        },
+        {
+          id: 'printer',
+          name: 'Εκτυπωτής',
+          category: 'output',
+          explanation: 'Ο εκτυπωτής βγάζει ψηφιακά έγγραφα και εικόνες στο χαρτί.',
+        },
+        {
+          id: 'speakers',
+          name: 'Ηχεία',
+          category: 'output',
+          explanation: 'Τα ηχεία αποδίδουν ήχο, μουσική και ειδοποιήσεις προς τον χρήστη.',
+        },
+        {
+          id: 'projector',
+          name: 'Βιντεοπροβολέας',
+          category: 'output',
+          explanation: 'Ο βιντεοπροβολέας προβάλλει την εικόνα του υπολογιστή σε μεγάλη επιφάνεια.',
+        },
+        {
+          id: 'touchscreen',
+          name: 'Οθόνη αφής',
+          category: 'io',
+          explanation: 'Η οθόνη αφής δείχνει εικόνα (έξοδος) και ταυτόχρονα δέχεται αγγίγματα (είσοδος).',
+        },
+      ];
+
+      const CATEGORY_LABELS = {
+        input: 'Συσκευές Εισόδου',
+        output: 'Συσκευές Εξόδου',
+        io: 'Εισόδου – Εξόδου',
+      };
+
+      /* -------------------- ΔΕΔΟΜΕΝΑ ΕΝΟΤΗΤΑΣ 2 (8 ΓΥΡΟΙ: ΒΡΕΣ ΤΗΝ ΕΙΚΟΝΑ) -------------------- */
+      const VISUAL_DEVICES = {
+        mouse: {
+          word: 'ΠΟΝΤΙΚΙ',
+          label: 'Ποντίκι',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <rect x="46" y="14" width="68" height="94" rx="34" fill="#e0f2fe" stroke="#0284c7" stroke-width="5"/>
+              <line x1="80" y1="14" x2="80" y2="54" stroke="#0284c7" stroke-width="4"/>
+              <line x1="46" y1="54" x2="114" y2="54" stroke="#0284c7" stroke-width="4"/>
+              <rect x="74" y="26" width="12" height="20" rx="6" fill="#f97316"/>
+            </svg>
+          `,
+        },
+        printer: {
+          word: 'ΕΚΤΥΠΩΤΗΣ',
+          label: 'Εκτυπωτής',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <rect x="44" y="12" width="72" height="28" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="4"/>
+              <rect x="20" y="34" width="120" height="50" rx="12" fill="#38bdf8" stroke="#0369a1" stroke-width="5"/>
+              <rect x="42" y="66" width="76" height="42" rx="6" fill="#ffffff" stroke="#334155" stroke-width="4"/>
+              <line x1="54" y1="80" x2="106" y2="80" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+              <line x1="54" y1="92" x2="94" y2="92" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="122" cy="50" r="5" fill="#22c55e"/>
+            </svg>
+          `,
+        },
+        monitor: {
+          word: 'ΟΘΟΝΗ',
+          label: 'Οθόνη',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <rect x="18" y="14" width="124" height="76" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+              <rect x="28" y="24" width="104" height="56" rx="6" fill="#38bdf8"/>
+              <circle cx="56" cy="48" r="10" fill="#fde047"/>
+              <polygon points="68,78 96,46 126,78" fill="#22c55e"/>
+              <rect x="70" y="90" width="20" height="14" fill="#64748b"/>
+              <rect x="48" y="102" width="64" height="8" rx="4" fill="#334155"/>
+            </svg>
+          `,
+        },
+        keyboard: {
+          word: 'ΠΛΗΚΤΡΟΛΟΓΙΟ',
+          label: 'Πληκτρολόγιο',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <rect x="12" y="30" width="136" height="64" rx="12" fill="#e2e8f0" stroke="#334155" stroke-width="5"/>
+              <rect x="24" y="42" width="16" height="12" rx="3" fill="#0284c7"/>
+              <rect x="46" y="42" width="16" height="12" rx="3" fill="#0284c7"/>
+              <rect x="68" y="42" width="16" height="12" rx="3" fill="#0284c7"/>
+              <rect x="90" y="42" width="16" height="12" rx="3" fill="#0284c7"/>
+              <rect x="112" y="42" width="24" height="12" rx="3" fill="#f97316"/>
+              <rect x="24" y="60" width="20" height="12" rx="3" fill="#ffffff"/>
+              <rect x="50" y="60" width="20" height="12" rx="3" fill="#ffffff"/>
+              <rect x="76" y="60" width="20" height="12" rx="3" fill="#ffffff"/>
+              <rect x="102" y="60" width="34" height="12" rx="3" fill="#22c55e"/>
+              <rect x="42" y="77" width="76" height="10" rx="4" fill="#475569"/>
+            </svg>
+          `,
+        },
+        microphone: {
+          word: 'ΜΙΚΡΟΦΩΝΟ',
+          label: 'Μικρόφωνο',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <rect x="62" y="14" width="36" height="54" rx="18" fill="#f43f5e" stroke="#9f1239" stroke-width="5"/>
+              <line x1="68" y1="32" x2="92" y2="32" stroke="#ffe4e6" stroke-width="4" stroke-linecap="round"/>
+              <line x1="68" y1="46" x2="92" y2="46" stroke="#ffe4e6" stroke-width="4" stroke-linecap="round"/>
+              <path d="M46 52 A34 34 0 0 0 114 52" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+              <line x1="80" y1="86" x2="80" y2="104" stroke="#334155" stroke-width="5"/>
+              <line x1="54" y1="106" x2="106" y2="106" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+          `,
+        },
+        headphones: {
+          word: 'ΑΚΟΥΣΤΙΚΑ',
+          label: 'Ακουστικά',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <path d="M36 68 A44 44 0 0 1 124 68" fill="none" stroke="#7c3aed" stroke-width="8" stroke-linecap="round"/>
+              <rect x="24" y="62" width="24" height="40" rx="10" fill="#a855f7" stroke="#581c87" stroke-width="5"/>
+              <rect x="112" y="62" width="24" height="40" rx="10" fill="#a855f7" stroke="#581c87" stroke-width="5"/>
+            </svg>
+          `,
+        },
+        camera: {
+          word: 'ΚΑΜΕΡΑ',
+          label: 'Κάμερα',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <circle cx="80" cy="52" r="36" fill="#0ea5e9" stroke="#0369a1" stroke-width="5"/>
+              <circle cx="80" cy="52" r="20" fill="#0f172a"/>
+              <circle cx="80" cy="52" r="9" fill="#38bdf8"/>
+              <circle cx="74" cy="46" r="3" fill="#ffffff"/>
+              <path d="M56 88 L104 88 L114 106 L46 106 Z" fill="#334155"/>
+            </svg>
+          `,
+        },
+        ssd: {
+          word: 'ΔΙΣΚΟΣ SSD',
+          label: 'Δίσκος SSD',
+          svg: `
+            <svg viewBox="0 0 160 120" class="w-full h-32 sm:h-36" aria-hidden="true">
+              <rect x="26" y="20" width="108" height="80" rx="14" fill="#dcfce7" stroke="#15803d" stroke-width="5"/>
+              <rect x="44" y="38" width="44" height="32" rx="6" fill="#16a34a"/>
+              <circle cx="108" cy="46" r="6" fill="#f97316"/>
+              <rect x="44" y="82" width="72" height="8" rx="4" fill="#166534"/>
+            </svg>
+          `,
+        },
+      };
+
+      const FIND_ROUNDS = [
+        { target: 'mouse', options: ['mouse', 'printer', 'headphones'] },
+        { target: 'printer', options: ['monitor', 'printer', 'camera'] },
+        { target: 'monitor', options: ['keyboard', 'ssd', 'monitor'] },
+        { target: 'keyboard', options: ['keyboard', 'microphone', 'mouse'] },
+        { target: 'microphone', options: ['headphones', 'microphone', 'printer'] },
+        { target: 'headphones', options: ['camera', 'monitor', 'headphones'] },
+        { target: 'camera', options: ['ssd', 'mouse', 'camera'] },
+        { target: 'ssd', options: ['printer', 'ssd', 'keyboard'] },
+      ];
+
+      /* -------------------- ΔΕΔΟΜΕΝΑ ΕΝΟΤΗΤΑΣ 3 (6 ΖΕΥΓΑΡΙΑ) -------------------- */
+      const PAIR_KEYS = ['mouse', 'printer', 'monitor', 'keyboard', 'headphones', 'ssd'];
+
+      /* -------------------- ΔΕΔΟΜΕΝΑ ΕΝΟΤΗΤΑΣ 4 (4 ΜΟΝΑΔΙΚΑ WORDWALL) -------------------- */
+      const WORDWALL_ACTIVITIES = [
+        {
+          id: 'ww-119510670',
+          title: 'Περιφερειακές συσκευές (Νέα δραστηριότητα)',
+          description: 'Εξάσκηση αναγνώρισης και διάκρισης περιφερειακών συσκευών.',
+          url: 'https://wordwall.net/el/resource/119510670/%CF%80%CE%BB%CE%B7%CF%81%CE%BF%CF%86%CE%BF%CF%81%CE%B9%CE%BA%CE%AE/%CF%80%CE%B5%CF%81%CE%B9%CF%86%CE%B5%CF%81%CE%B5%CE%B9%CE%B1%CE%BA%CE%AD%CF%82',
+          embedUrl: 'https://wordwall.net/el/embed/58e57a381a2149879838557efccf9140?themeId=1&templateId=2&fontStackId=0',
+          autoOpen: true,
+        },
+        {
+          id: 'ww-8260540',
+          title: 'Συσκευές υπολογιστή',
+          description: 'Γρήγορη αντιστοίχιση βασικών συσκευών και χρήσεων.',
+          url: 'https://wordwall.net/resource/8260540/%CF%80%CE%BB%CE%B7%CF%81%CE%BF%CF%86%CE%BF%CF%81%CE%B9%CE%BA%CE%AE/%CF%83%CF%85%CF%83%CE%BA%CE%B5%CF%85%CE%AD%CF%82',
+          embedUrl: 'https://wordwall.net/el/embed/d5df4674e9da4d40bcaf68dd63afd99f?themeId=22&templateId=71&fontStackId=0',
+          autoOpen: true,
+        },
+        {
+          id: 'ww-616228',
+          title: 'Περιφερειακές (Επανάληψη)',
+          description: 'Επανάληψη σε συσκευές εισόδου, εξόδου και αποθήκευσης.',
+          url: 'https://wordwall.net/resource/616228/%CF%80%CE%BB%CE%B7%CF%81%CE%BF%CF%86%CE%BF%CF%81%CE%B9%CE%BA%CE%AE/%CF%80%CE%B5%CF%81%CE%B9%CF%86%CE%B5%CF%81%CE%B5%CE%B9%CE%B1%CE%BA%CE%AD%CF%82',
+          embedUrl: 'https://wordwall.net/el/embed/0372251443374a6a8ff6fc18029d972f?themeId=23&templateId=49&fontStackId=0',
+          autoOpen: true,
+        },
+        {
+          id: 'ww-6972801',
+          title: 'Ταξινόμηση συσκευών',
+          description: 'Χώρισε τις συσκευές στη σωστή ομάδα με χρονομέτρηση.',
+          url: 'https://wordwall.net/resource/6972801/%CF%80%CE%BB%CE%B7%CF%81%CE%BF%CF%86%CE%BF%CF%81%CE%B9%CE%BA%CE%AE/%CF%84%CE%B1%CE%BE%CE%B9%CE%BD%CF%8C%CE%BC%CE%B7%CF%83%CE%B5',
+          embedUrl: 'https://wordwall.net/el/embed/b64906a9c3f2408da1b6a199065aacd4?themeId=1&templateId=2&fontStackId=0',
+          autoOpen: true,
+        },
+      ];
+
+      /* -------------------- ΔΕΔΟΜΕΝΑ ΕΝΟΤΗΤΑΣ 6 (ΚΡΥΠΤΟΛΕΞΟ 10x10) -------------------- */
+      const WS_SIZE = 10;
+      const WS_WORDS = [
+        'ΕΚΤΥΠΩΤΗΣ',
+        'ΜΙΚΡΟΦΩΝΟ',
+        'ΠΟΝΤΙΚΙ',
+        'ΣΑΡΩΤΗΣ',
+        'ΜΗΤΡΙΚΗ',
+        'ΚΑΜΕΡΑ',
+        'ΟΘΟΝΗ',
+        'ΗΧΕΙΑ',
+      ];
+      const WS_ALPHABET = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ';
+
+      /* -------------------- ΚΑΤΑΣΤΑΣΗ ΕΦΑΡΜΟΓΗΣ -------------------- */
+      const state = {
+        placements: {}, // deviceId -> category
+        selectedDeviceId: null,
+        soundEnabled: true,
+        findRound: 0,
+        findSolved: {}, // roundIdx -> true
+        pairCards: [],
+        flippedIndices: [],
+        matchedKeys: {}, // key -> true
+        pairLock: false,
+        userImages: [], // { id, title, caption, src }
+        wsGrid: [],
+        wsFound: {}, // word -> true
+        wsFoundCells: {}, // "r,c" -> true
+        wsAnchor: null, // { r, c }
+        wsDragging: false,
+        wsPreviewCells: [],
+      };
+
+      /* -------------------- ΗΧΟΙ WEB AUDIO & ΕΚΦΩΝΗΣΗ el-GR -------------------- */
+      let audioCtx = null;
+
+      function playTone(isCorrect) {
+        if (!state.soundEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const freqs = isCorrect ? [523.25, 659.25] : [220, 185];
+          freqs.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = isCorrect ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.08, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.16);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.17);
+          });
+        } catch (err) {
+          // Αγνόηση αν ο browser περιορίζει ήχο
+        }
+      }
+
+      function speakGreek(text) {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'el-GR';
+          utter.rate = 0.9;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          // Αγνόηση αν δεν υποστηρίζεται εκφώνηση
+        }
+      }
+
+      const soundToggleBtn = document.getElementById('sound-toggle-btn');
+      soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundToggleBtn.textContent = state.soundEnabled ? 'Ήχος: ΝΑΙ' : 'Ήχος: ΟΧΙ';
+        soundToggleBtn.setAttribute('aria-pressed', String(!state.soundEnabled));
+      });
+
+      /* -------------------- ΚΑΡΤΕΛΕΣ ΠΛΟΗΓΗΣΗΣ -------------------- */
+      function setActiveTab(tabId) {
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== tabId);
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabId;
+          btn.classList.toggle('bg-sky-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-sky-600', active);
+          btn.classList.toggle('shadow-sm', active);
+
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-slate-700', !active);
+          btn.classList.toggle('border-slate-200', !active);
+          btn.classList.toggle('hover:bg-slate-50', !active);
+
+          const badge = btn.querySelector('span:last-child');
+          if (badge) {
+            badge.classList.toggle('bg-white/20', active);
+            badge.classList.toggle('text-white', active);
+            badge.classList.toggle('bg-slate-100', !active);
+            badge.classList.toggle('text-slate-600', !active);
+          }
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+
+      /* -------------------- ΣΥΝΟΛΙΚΗ ΠΡΟΟΔΟΣ -------------------- */
+      function updateOverallProgress() {
+        const sortedCount = Object.keys(state.placements).length;
+        const findCount = Object.keys(state.findSolved).length;
+        const pairsCount = Object.keys(state.matchedKeys).length;
+        const wsCount = Object.keys(state.wsFound).length;
+        const totalDone = sortedCount + findCount + pairsCount + wsCount;
+        const totalItems = DEVICES.length + FIND_ROUNDS.length + PAIR_KEYS.length + WS_WORDS.length;
+        const pct = Math.round((totalDone / totalItems) * 100);
+
+        document.getElementById('overall-progress-text').textContent = `${totalDone} / ${totalItems} (${pct}%)`;
+        document.getElementById('overall-progress-bar').style.width = `${pct}%`;
+        document.getElementById('overall-progress-bar-wrap').setAttribute('aria-valuenow', String(pct));
+        document.getElementById('overall-detail-sort').textContent = `Ταξινόμηση: ${sortedCount}/${DEVICES.length}`;
+        document.getElementById('overall-detail-find').textContent = `Εικόνα: ${findCount}/${FIND_ROUNDS.length}`;
+        document.getElementById('overall-detail-pairs').textContent = `Ζευγάρια: ${pairsCount}/${PAIR_KEYS.length}`;
+        document.getElementById('overall-detail-ws').textContent = `Κρυπτόλεξο: ${wsCount}/${WS_WORDS.length}`;
+
+        document.getElementById('sort-score-pill').textContent = `Σκορ: ${sortedCount} / ${DEVICES.length}`;
+        document.getElementById('badge-sec1').textContent = `${sortedCount}/${DEVICES.length}`;
+        document.getElementById('find-score-pill').textContent = `${findCount} / ${FIND_ROUNDS.length}`;
+        document.getElementById('badge-sec2').textContent = `${findCount}/${FIND_ROUNDS.length}`;
+        document.getElementById('pairs-score-pill').textContent = `${pairsCount} / ${PAIR_KEYS.length}`;
+        document.getElementById('badge-sec3').textContent = `${pairsCount}/${PAIR_KEYS.length}`;
+        document.getElementById('ws-score-pill').textContent = `${wsCount} / ${WS_WORDS.length}`;
+        document.getElementById('badge-sec6').textContent = `${wsCount}/${WS_WORDS.length}`;
+      }
+
+      /* -------------------- ΕΝΟΤΗΤΑ 1: ΤΑΞΙΝΟΜΗΣΗ -------------------- */
+      function setSortFeedback(kind, htmlMessage) {
+        const box = document.getElementById('sort-feedback');
+        box.className = 'mt-4 rounded-xl border px-4 py-3 text-sm';
+        if (kind === 'ok') {
+          box.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-900');
+        } else if (kind === 'error') {
+          box.classList.add('border-rose-200', 'bg-rose-50', 'text-rose-900');
+        } else {
+          box.classList.add('border-sky-200', 'bg-sky-50', 'text-sky-900');
+        }
+        box.innerHTML = htmlMessage;
+      }
+
+      function attemptPlacement(deviceId, targetCategory) {
+        const device = DEVICES.find((d) => d.id === deviceId);
+        if (!device || state.placements[deviceId]) return;
+
+        if (device.category === targetCategory) {
+          state.placements[deviceId] = targetCategory;
+          state.selectedDeviceId = null;
+          playTone(true);
+          setSortFeedback(
+            'ok',
+            `<strong>Σωστά!</strong> ${device.name} → <em>${CATEGORY_LABELS[targetCategory]}</em>. ${device.explanation}`
+          );
+          if (Object.keys(state.placements).length === DEVICES.length) {
+            setSortFeedback(
+              'ok',
+              `<strong>Μπράβο!</strong> Ταξινόμησες σωστά και τις ${DEVICES.length} περιφερειακές συσκευές.`
+            );
+          }
+          renderSorting();
+          updateOverallProgress();
+        } else {
+          playTone(false);
+          setSortFeedback(
+            'error',
+            `<strong>Όχι ακόμη:</strong> Το «${device.name}» δεν ανήκει στην κατηγορία <em>${CATEGORY_LABELS[targetCategory]}</em>. Σκέψου αν στέλνει δεδομένα, δείχνει αποτέλεσμα ή κάνει και τα δύο.`
+          );
+        }
+      }
+
+      function renderSorting() {
+        const pool = document.getElementById('device-pool');
+        pool.innerHTML = '';
+
+        const unplaced = DEVICES.filter((d) => !state.placements[d.id]);
+        if (unplaced.length === 0) {
+          const doneMsg = document.createElement('p');
+          doneMsg.className = 'text-sm font-medium text-emerald-700 py-2';
+          doneMsg.textContent = 'Όλες οι συσκευές μπήκαν στη σωστή κατηγορία.';
+          pool.appendChild(doneMsg);
+        } else {
+          unplaced.forEach((device) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.draggable = true;
+            btn.dataset.deviceId = device.id;
+            const selected = state.selectedDeviceId === device.id;
+            btn.className =
+              'p-3 rounded-xl text-sm font-semibold border transition cursor-grab active:cursor-grabbing ' +
+              (selected
+                ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                : 'bg-white text-slate-800 border-slate-300 hover:border-sky-400 hover:bg-sky-50');
+            btn.textContent = device.name;
+
+            btn.addEventListener('click', () => {
+              state.selectedDeviceId = state.selectedDeviceId === device.id ? null : device.id;
+              renderSorting();
+            });
+
+            btn.addEventListener('dragstart', (e) => {
+              state.selectedDeviceId = device.id;
+              e.dataTransfer.setData('text/plain', device.id);
+              e.dataTransfer.effectAllowed = 'move';
+            });
+
+            pool.appendChild(btn);
+          });
+        }
+
+        const hint = document.getElementById('selected-device-hint');
+        if (state.selectedDeviceId) {
+          const dev = DEVICES.find((d) => d.id === state.selectedDeviceId);
+          hint.textContent = dev ? `Επιλεγμένο: ${dev.name} — πάτησε κατηγορία` : '';
+        } else {
+          hint.textContent = 'Καμία επιλεγμένη συσκευή';
+        }
+
+        document.querySelectorAll('.drop-zone').forEach((zone) => {
+          const cat = zone.dataset.category;
+          const placedHere = DEVICES.filter((d) => state.placements[d.id] === cat);
+          const countEl = zone.querySelector('.zone-count');
+          if (countEl) countEl.textContent = String(placedHere.length);
+
+          const wrap = zone.querySelector('.zone-items');
+          if (!wrap) return;
+          wrap.innerHTML = '';
+          if (placedHere.length === 0) {
+            const placeholder = document.createElement('span');
+            placeholder.className = 'text-xs text-slate-400 py-1';
+            placeholder.textContent = 'Άφησε ή πάτησε εδώ';
+            wrap.appendChild(placeholder);
+          } else {
+            placedHere.forEach((device) => {
+              const chip = document.createElement('span');
+              chip.className =
+                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold shadow-2xs';
+              chip.textContent = `✓ ${device.name}`;
+              chip.title = device.explanation;
+              wrap.appendChild(chip);
+            });
+          }
+        });
+      }
+
+      document.querySelectorAll('.drop-zone').forEach((zone) => {
+        const cat = zone.dataset.category;
+
+        zone.addEventListener('click', () => {
+          if (state.selectedDeviceId) {
+            attemptPlacement(state.selectedDeviceId, cat);
+          }
+        });
+
+        zone.addEventListener('keydown', (e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && state.selectedDeviceId) {
+            e.preventDefault();
+            attemptPlacement(state.selectedDeviceId, cat);
+          }
+        });
+
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('ring-2', 'ring-sky-500');
+        });
+
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('ring-2', 'ring-sky-500');
+        });
+
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('ring-2', 'ring-sky-500');
+          const id = e.dataTransfer.getData('text/plain') || state.selectedDeviceId;
+          if (id) attemptPlacement(id, cat);
+        });
+      });
+
+      document.getElementById('sort-reset-btn').addEventListener('click', () => {
+        state.placements = {};
+        state.selectedDeviceId = null;
+        setSortFeedback('info', 'Η άσκηση μηδενίστηκε. Επίλεξε μια συσκευή για να ξαναξεκινήσεις.');
+        renderSorting();
+        updateOverallProgress();
+      });
+
+      /* -------------------- ΕΝΟΤΗΤΑ 2: ΒΡΕΣ ΤΗΝ ΕΙΚΟΝΑ -------------------- */
+      function renderFindGame() {
+        const round = FIND_ROUNDS[state.findRound];
+        const targetItem = VISUAL_DEVICES[round.target];
+        const isSolved = Boolean(state.findSolved[state.findRound]);
+
+        document.getElementById('find-round-label').textContent = `Γύρος ${state.findRound + 1} / ${FIND_ROUNDS.length}`;
+        document.getElementById('find-target-word').textContent = targetItem.word;
+
+        const grid = document.getElementById('find-options-grid');
+        grid.innerHTML = '';
+
+        const feedback = document.getElementById('find-feedback');
+        const nextBtn = document.getElementById('find-next-btn');
+
+        if (isSolved) {
+          feedback.textContent = '★ Μπράβο!';
+          feedback.className = 'text-lg font-extrabold text-emerald-700 min-h-[28px]';
+          nextBtn.classList.toggle('hidden', state.findRound >= FIND_ROUNDS.length - 1);
+        } else {
+          feedback.textContent = '';
+          feedback.className = 'text-base sm:text-lg font-extrabold text-slate-700 min-h-[28px]';
+          nextBtn.classList.add('hidden');
+        }
+
+        round.options.forEach((optKey) => {
+          const item = VISUAL_DEVICES[optKey];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-label', 'Επιλογή εικόνας');
+
+          const rightCard = isSolved && optKey === round.target;
+          btn.className =
+            'relative p-5 rounded-2xl border-4 transition flex items-center justify-center min-h-[176px] ' +
+            (rightCard
+              ? 'bg-emerald-50 border-emerald-500 shadow-sm'
+              : 'bg-slate-50 border-slate-200 hover:border-sky-400 hover:bg-sky-50');
+
+          btn.innerHTML = item.svg;
+
+          if (rightCard) {
+            const star = document.createElement('span');
+            star.className =
+              'absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-amber-400 text-slate-900 text-xl font-extrabold flex items-center justify-center shadow-xs';
+            star.textContent = '★';
+            btn.appendChild(star);
+          }
+
+          btn.addEventListener('click', () => {
+            if (state.findSolved[state.findRound]) return;
+            if (optKey === round.target) {
+              state.findSolved[state.findRound] = true;
+              playTone(true);
+              renderFindGame();
+              updateOverallProgress();
+            } else {
+              playTone(false);
+              feedback.textContent = 'Δοκίμασε ξανά';
+              feedback.className = 'text-base sm:text-lg font-extrabold text-amber-700 min-h-[28px]';
+              btn.classList.remove('shake-card');
+              void btn.offsetWidth;
+              btn.classList.add('shake-card', 'border-amber-400');
+            }
+          });
+
+          grid.appendChild(btn);
+        });
+      }
+
+      document.getElementById('find-speak-btn').addEventListener('click', () => {
+        const round = FIND_ROUNDS[state.findRound];
+        speakGreek(VISUAL_DEVICES[round.target].word.toLowerCase());
+      });
+
+      document.getElementById('find-next-btn').addEventListener('click', () => {
+        if (state.findRound < FIND_ROUNDS.length - 1) {
+          state.findRound += 1;
+          renderFindGame();
+        }
+      });
+
+      document.getElementById('find-restart-btn').addEventListener('click', () => {
+        state.findRound = 0;
+        state.findSolved = {};
+        renderFindGame();
+        updateOverallProgress();
+      });
+
+      /* -------------------- ΕΝΟΤΗΤΑ 3: ΤΑΙΡΙΑΞΕ ΤΑ ΖΕΥΓΑΡΙΑ + LIGHTBOX -------------------- */
+      const lightboxModal = document.getElementById('lightbox-modal');
+      const lightboxTitle = document.getElementById('lightbox-title');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxBody = document.getElementById('lightbox-body');
+
+      function openLightbox(item) {
+        lightboxTitle.textContent = item.title;
+        lightboxCaption.textContent = item.caption || '';
+        lightboxBody.innerHTML = '';
+
+        if (item.svg) {
+          const holder = document.createElement('div');
+          holder.className = 'w-full max-w-md';
+          holder.innerHTML = item.svg;
+          lightboxBody.appendChild(holder);
+        } else if (item.src) {
+          const img = document.createElement('img');
+          img.src = item.src;
+          img.alt = item.title;
+          img.className = 'max-w-full max-h-[70vh] h-auto rounded-xl object-contain';
+          img.onerror = () => {
+            img.src = 'https://placehold.co/800x500/e2e8f0/334155?text=Image';
+          };
+          lightboxBody.appendChild(img);
+        }
+
+        lightboxModal.classList.remove('hidden');
+        document.getElementById('lightbox-close-btn').focus();
+      }
+
+      function closeLightbox() {
+        lightboxModal.classList.add('hidden');
+        lightboxBody.innerHTML = '';
+      }
+
+      document.getElementById('lightbox-close-btn').addEventListener('click', closeLightbox);
+      lightboxModal.addEventListener('click', (e) => {
+        if (e.target === lightboxModal) closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) {
+          closeLightbox();
+        }
+      });
+
+      function shuffleList(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function setupPairsDeck() {
+        const deck = [];
+        PAIR_KEYS.forEach((key) => {
+          deck.push({ id: `${key}-img`, key, kind: 'image' });
+          deck.push({ id: `${key}-lbl`, key, kind: 'label' });
+        });
+        state.pairCards = shuffleList(deck);
+        state.flippedIndices = [];
+        state.matchedKeys = {};
+        state.pairLock = false;
+      }
+
+      function renderPairs() {
+        const grid = document.getElementById('pairs-grid');
+        grid.innerHTML = '';
+
+        const feedback = document.getElementById('pairs-feedback');
+        if (Object.keys(state.matchedKeys).length === PAIR_KEYS.length) {
+          feedback.textContent = '★ Όλα τα ζευγάρια!';
+          feedback.className = 'mt-3 text-lg font-extrabold text-emerald-700 min-h-[26px]';
+        } else {
+          feedback.textContent = 'Εικόνα + λέξη';
+          feedback.className = 'mt-3 text-base font-extrabold text-sky-800 min-h-[26px]';
+        }
+
+        state.pairCards.forEach((card, idx) => {
+          const matched = Boolean(state.matchedKeys[card.key]);
+          const opened = matched || state.flippedIndices.includes(idx);
+          const item = VISUAL_DEVICES[card.key];
+
+          const tile = document.createElement('div');
+          tile.className =
+            'relative rounded-2xl border-4 min-h-[152px] p-3 flex items-center justify-center transition ' +
+            (matched
+              ? 'bg-emerald-50 border-emerald-500'
+              : opened
+                ? 'bg-white border-sky-500 shadow-sm'
+                : 'bg-sky-600 border-sky-700 hover:bg-sky-500');
+
+          const mainBtn = document.createElement('button');
+          mainBtn.type = 'button';
+          mainBtn.className = 'w-full h-full min-h-[124px] flex items-center justify-center cursor-pointer';
+
+          if (!opened) {
+            mainBtn.setAttribute('aria-label', 'Άνοιγμα κάρτας');
+            mainBtn.innerHTML = '<span class="text-4xl font-extrabold text-white">?</span>';
+          } else if (card.kind === 'image') {
+            mainBtn.setAttribute('aria-label', item.label);
+            mainBtn.innerHTML = item.svg;
+          } else {
+            mainBtn.innerHTML = `<span class="text-xl sm:text-2xl font-extrabold text-slate-900 text-center">${item.label}</span>`;
+          }
+
+          mainBtn.addEventListener('click', () => {
+            if (state.pairLock || matched || state.flippedIndices.includes(idx)) return;
+            state.flippedIndices.push(idx);
+            renderPairs();
+
+            if (state.flippedIndices.length === 2) {
+              const [i1, i2] = state.flippedIndices;
+              const c1 = state.pairCards[i1];
+              const c2 = state.pairCards[i2];
+
+              if (c1.key === c2.key && c1.kind !== c2.kind) {
+                state.matchedKeys[c1.key] = true;
+                state.flippedIndices = [];
+                playTone(true);
+                renderPairs();
+                updateOverallProgress();
+              } else {
+                state.pairLock = true;
+                playTone(false);
+                setTimeout(() => {
+                  state.flippedIndices = [];
+                  state.pairLock = false;
+                  renderPairs();
+                }, 700);
+              }
+            }
+          });
+
+          tile.appendChild(mainBtn);
+
+          if (opened && card.kind === 'image') {
+            const zoomBtn = document.createElement('button');
+            zoomBtn.type = 'button';
+            zoomBtn.setAttribute('aria-label', `Μεγέθυνση: ${item.label}`);
+            zoomBtn.className =
+              'absolute top-2 right-2 p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition';
+            zoomBtn.innerHTML = `
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
+              </svg>
+            `;
+            zoomBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openLightbox({ title: item.label, caption: '', svg: item.svg });
+            });
+            tile.appendChild(zoomBtn);
+          }
+
+          grid.appendChild(tile);
+        });
+      }
+
+      function renderClassImages() {
+        const wrap = document.getElementById('class-images-wrap');
+        const grid = document.getElementById('class-images-grid');
+        grid.innerHTML = '';
+
+        if (!state.userImages.length) {
+          wrap.classList.add('hidden');
+          return;
+        }
+
+        wrap.classList.remove('hidden');
+        state.userImages.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 p-2.5 flex flex-col gap-2 transition';
+
+          const img = document.createElement('img');
+          img.src = item.src;
+          img.alt = item.title;
+          img.className = 'w-full h-36 object-contain rounded-xl bg-white';
+          img.onerror = () => {
+            img.src = 'https://placehold.co/640x380/e2e8f0/334155?text=Image';
+          };
+
+          const lbl = document.createElement('span');
+          lbl.className = 'text-sm font-bold text-slate-800 truncate w-full text-center';
+          lbl.textContent = item.title;
+
+          btn.appendChild(img);
+          btn.appendChild(lbl);
+          btn.addEventListener('click', () => openLightbox(item));
+          grid.appendChild(btn);
+        });
+      }
+
+      document.getElementById('pairs-restart-btn').addEventListener('click', () => {
+        setupPairsDeck();
+        renderPairs();
+        updateOverallProgress();
+      });
+
+      document.getElementById('user-images-input').addEventListener('change', (e) => {
+        try {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+
+          files.forEach((file, idx) => {
+            if (!file.type.startsWith('image/')) return;
+            const objectUrl = URL.createObjectURL(file);
+            state.userImages.push({
+              id: `user-${Date.now()}-${idx}`,
+              title: file.name,
+              caption: '',
+              src: objectUrl,
+            });
+          });
+
+          renderClassImages();
+          e.target.value = '';
+        } catch (err) {
+          // Αγνόηση σφάλματος ανάγνωσης
+        }
+      });
+
+      /* -------------------- ΕΝΟΤΗΤΑ 4: WORDWALL -------------------- */
+      function renderWordwall() {
+        const grid = document.getElementById('wordwall-grid');
+        grid.innerHTML = '';
+
+        WORDWALL_ACTIVITIES.forEach((act) => {
+          const card = document.createElement('article');
+          card.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 flex flex-col gap-3';
+
+          const title = document.createElement('h3');
+          title.className = 'text-base sm:text-lg font-bold text-slate-900';
+          title.textContent = act.title;
+
+          const desc = document.createElement('p');
+          desc.className = 'text-xs sm:text-sm text-slate-600';
+          desc.textContent = act.description;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex flex-wrap items-center gap-2 pt-1';
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className =
+            'p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition';
+
+          const openLink = document.createElement('a');
+          openLink.href = act.url;
+          openLink.target = '_blank';
+          openLink.rel = 'noopener noreferrer';
+          openLink.className =
+            'p-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition';
+          openLink.textContent = 'Νέα καρτέλα';
+
+          const embedBox = document.createElement('div');
+          embedBox.className = 'hidden rounded-2xl border border-slate-200 bg-white p-2 sm:p-3';
+
+          let loaded = false;
+          function mountIframe() {
+            if (loaded) return;
+            loaded = true;
+            const iframe = document.createElement('iframe');
+            iframe.src = act.embedUrl;
+            iframe.title = act.title;
+            iframe.allowFullscreen = true;
+            iframe.setAttribute('frameborder', '0');
+            iframe.style.maxWidth = '100%';
+            iframe.className = 'w-full h-[380px] sm:h-[440px] rounded-xl block mx-auto';
+            embedBox.appendChild(iframe);
+          }
+
+          function setEmbedVisible(show) {
+            embedBox.classList.toggle('hidden', !show);
+            toggleBtn.textContent = show ? 'Απόκρυψη παιχνιδιού' : 'Παίξε εδώ';
+            if (show) mountIframe();
+          }
+
+          toggleBtn.addEventListener('click', () => {
+            setEmbedVisible(embedBox.classList.contains('hidden'));
+          });
+
+          setEmbedVisible(Boolean(act.autoOpen));
+
+          actions.appendChild(toggleBtn);
+          actions.appendChild(openLink);
+          card.appendChild(title);
+          card.appendChild(desc);
+          card.appendChild(actions);
+          card.appendChild(embedBox);
+          grid.appendChild(card);
+        });
+      }
+
+      /* -------------------- ΕΝΟΤΗΤΑ 6: ΚΡΥΠΤΟΛΕΞΟ -------------------- */
+      function setWsFeedback(kind, message) {
+        const box = document.getElementById('ws-feedback');
+        box.className = 'mt-4 rounded-xl border px-4 py-3 text-sm font-semibold';
+        if (kind === 'ok') {
+          box.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-900');
+        } else if (kind === 'error') {
+          box.classList.add('border-amber-200', 'bg-amber-50', 'text-amber-900');
+        } else {
+          box.classList.add('border-sky-200', 'bg-sky-50', 'text-sky-900');
+        }
+        box.textContent = message;
+      }
+
+      function buildWordSearchBoard() {
+        // Προσπάθεια τυχαίας τοποθέτησης (οριζόντια ή κάθετα)
+        for (let attempt = 0; attempt < 40; attempt += 1) {
+          const grid = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
+          const ordered = WS_WORDS.slice().sort((a, b) => b.length - a.length);
+          let allPlaced = true;
+
+          for (const word of ordered) {
+            const dirs = shuffleList([
+              [0, 1],
+              [1, 0],
+            ]);
+            let placed = false;
+
+            for (const [dr, dc] of dirs) {
+              const candidates = [];
+              for (let r = 0; r < WS_SIZE; r += 1) {
+                for (let c = 0; c < WS_SIZE; c += 1) {
+                  const endR = r + dr * (word.length - 1);
+                  const endC = c + dc * (word.length - 1);
+                  if (endR >= WS_SIZE || endC >= WS_SIZE) continue;
+
+                  let fits = true;
+                  for (let i = 0; i < word.length; i += 1) {
+                    const cell = grid[r + dr * i][c + dc * i];
+                    if (cell !== '' && cell !== word[i]) {
+                      fits = false;
+                      break;
+                    }
+                  }
+                  if (fits) candidates.push([r, c]);
+                }
+              }
+
+              if (candidates.length > 0) {
+                const [sr, sc] = candidates[Math.floor(Math.random() * candidates.length)];
+                for (let i = 0; i < word.length; i += 1) {
+                  grid[sr + dr * i][sc + dc * i] = word[i];
+                }
+                placed = true;
+                break;
+              }
+            }
+
+            if (!placed) {
+              allPlaced = false;
+              break;
+            }
+          }
+
+          if (allPlaced) {
+            for (let r = 0; r < WS_SIZE; r += 1) {
+              for (let c = 0; c < WS_SIZE; c += 1) {
+                if (!grid[r][c]) {
+                  grid[r][c] = WS_ALPHABET[Math.floor(Math.random() * WS_ALPHABET.length)];
+                }
+              }
+            }
+            return grid;
+          }
+        }
+
+        // Σταθερή εφεδρική διάταξη αν αποτύχει η τυχαία
+        const fallback = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
+        const fixed = [
+          ['ΕΚΤΥΠΩΤΗΣ', 0, 0, 0, 1],
+          ['ΠΟΝΤΙΚΙ', 2, 0, 0, 1],
+          ['ΣΑΡΩΤΗΣ', 4, 0, 0, 1],
+          ['ΜΗΤΡΙΚΗ', 6, 0, 0, 1],
+          ['ΚΑΜΕΡΑ', 8, 0, 0, 1],
+          ['ΟΘΟΝΗ', 9, 0, 0, 1],
+          ['ΗΧΕΙΑ', 1, 8, 1, 0],
+          ['ΜΙΚΡΟΦΩΝΟ', 1, 9, 1, 0],
+        ];
+        fixed.forEach(([word, sr, sc, dr, dc]) => {
+          for (let i = 0; i < word.length; i += 1) {
+            fallback[sr + dr * i][sc + dc * i] = word[i];
+          }
+        });
+        for (let r = 0; r < WS_SIZE; r += 1) {
+          for (let c = 0; c < WS_SIZE; c += 1) {
+            if (!fallback[r][c]) {
+              fallback[r][c] = WS_ALPHABET[(r * 7 + c * 3) % WS_ALPHABET.length];
+            }
+          }
+        }
+        return fallback;
+      }
+
+      function getLineCells(start, end) {
+        if (!start || !end) return [];
+        const dr = end.r - start.r;
+        const dc = end.c - start.c;
+        if (dr !== 0 && dc !== 0) return [];
+        const steps = Math.max(Math.abs(dr), Math.abs(dc));
+        const stepR = dr === 0 ? 0 : dr / Math.abs(dr);
+        const stepC = dc === 0 ? 0 : dc / Math.abs(dc);
+        const cells = [];
+        for (let i = 0; i <= steps; i += 1) {
+          cells.push({ r: start.r + stepR * i, c: start.c + stepC * i });
+        }
+        return cells;
+      }
+
+      function checkWordSearchCells(cells) {
+        if (cells.length < 2) return false;
+        const forward = cells.map(({ r, c }) => state.wsGrid[r][c]).join('');
+        const backward = forward.split('').reverse().join('');
+        const match = WS_WORDS.find((w) => !state.wsFound[w] && (w === forward || w === backward));
+
+        if (!match) return false;
+
+        state.wsFound[match] = true;
+        cells.forEach(({ r, c }) => {
+          state.wsFoundCells[`${r},${c}`] = true;
+        });
+        playTone(true);
+        speakGreek(match.toLowerCase());
+
+        if (Object.keys(state.wsFound).length === WS_WORDS.length) {
+          setWsFeedback('ok', '★ Μπράβο! Βρήκες όλες τις λέξεις στο κρυπτόλεξο.');
+        } else {
+          setWsFeedback('ok', `Βρήκες τη λέξη: ${match}!`);
+        }
+        updateOverallProgress();
+        return true;
+      }
+
+      function setupWordSearch() {
+        state.wsGrid = buildWordSearchBoard();
+        state.wsFound = {};
+        state.wsFoundCells = {};
+        state.wsAnchor = null;
+        state.wsDragging = false;
+        state.wsPreviewCells = [];
+        setWsFeedback('info', 'Βρες τις 8 λέξεις οριζόντια ή κάθετα.');
+      }
+
+      function renderWordSearch() {
+        const gridEl = document.getElementById('ws-grid');
+        gridEl.innerHTML = '';
+
+        const previewSet = new Set(state.wsPreviewCells.map(({ r, c }) => `${r},${c}`));
+
+        for (let r = 0; r < WS_SIZE; r += 1) {
+          for (let c = 0; c < WS_SIZE; c += 1) {
+            const key = `${r},${c}`;
+            const isFound = Boolean(state.wsFoundCells[key]);
+            const isPreview = previewSet.has(key);
+            const isAnchor = Boolean(state.wsAnchor && state.wsAnchor.r === r && state.wsAnchor.c === c);
+
+            const cellBtn = document.createElement('button');
+            cellBtn.type = 'button';
+            cellBtn.dataset.r = String(r);
+            cellBtn.dataset.c = String(c);
+            cellBtn.textContent = state.wsGrid[r][c];
+            cellBtn.className =
+              'aspect-square rounded-xl border text-sm sm:text-base font-extrabold flex items-center justify-center transition ' +
+              (isPreview || isAnchor
+                ? 'bg-sky-600 text-white border-sky-700 scale-105'
+                : isFound
+                  ? 'bg-emerald-500 text-white border-emerald-600'
+                  : 'bg-white text-slate-900 border-slate-200 hover:border-sky-400');
+
+            cellBtn.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              // Αν υπάρχει ήδη επιλεγμένο 1ο γράμμα σε ευθεία, κλείνει επιλογή με 2ο πάτημα
+              if (state.wsAnchor && (state.wsAnchor.r !== r || state.wsAnchor.c !== c)) {
+                const line = getLineCells(state.wsAnchor, { r, c });
+                if (line.length >= 2 && checkWordSearchCells(line)) {
+                  state.wsAnchor = null;
+                  state.wsDragging = false;
+                  state.wsPreviewCells = [];
+                  renderWordSearch();
+                  return;
+                }
+              }
+
+              state.wsAnchor = { r, c };
+              state.wsDragging = true;
+              state.wsPreviewCells = [{ r, c }];
+              renderWordSearch();
+            });
+
+            gridEl.appendChild(cellBtn);
+          }
+        }
+
+        const listEl = document.getElementById('ws-word-list');
+        listEl.innerHTML = '';
+        WS_WORDS.forEach((word) => {
+          const found = Boolean(state.wsFound[word]);
+          const li = document.createElement('li');
+          li.className =
+            'px-3.5 py-2.5 rounded-xl border text-sm font-extrabold flex items-center justify-between gap-2 ' +
+            (found
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-800 line-through'
+              : 'bg-white border-slate-200 text-slate-800');
+
+          const txt = document.createElement('span');
+          txt.textContent = word;
+
+          const speakBtn = document.createElement('button');
+          speakBtn.type = 'button';
+          speakBtn.setAttribute('aria-label', `Άκουσε ${word}`);
+          speakBtn.className = 'px-2 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-700 text-xs font-bold no-underline';
+          speakBtn.textContent = '♪';
+          speakBtn.addEventListener('click', () => speakGreek(word.toLowerCase()));
+
+          li.appendChild(txt);
+          li.appendChild(speakBtn);
+          listEl.appendChild(li);
+        });
+      }
+
+      document.getElementById('ws-grid').addEventListener('pointermove', (e) => {
+        if (!state.wsDragging || !state.wsAnchor) return;
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        if (!target || !target.dataset || target.dataset.r === undefined) return;
+        const r = Number(target.dataset.r);
+        const c = Number(target.dataset.c);
+        const line = getLineCells(state.wsAnchor, { r, c });
+        if (line.length > 0) {
+          state.wsPreviewCells = line;
+          renderWordSearch();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!state.wsDragging) return;
+        state.wsDragging = false;
+        if (state.wsPreviewCells.length >= 2) {
+          const matched = checkWordSearchCells(state.wsPreviewCells);
+          if (!matched) {
+            playTone(false);
+            setWsFeedback('error', 'Δεν είναι λέξη της λίστας — δοκίμασε ξανά.');
+          }
+          state.wsAnchor = null;
+          state.wsPreviewCells = [];
+          renderWordSearch();
+        }
+      });
+
+      document.getElementById('ws-restart-btn').addEventListener('click', () => {
+        setupWordSearch();
+        renderWordSearch();
+        updateOverallProgress();
+      });
+
+      /* -------------------- ΑΡΧΙΚΟΠΟΙΗΣΗ -------------------- */
+      renderSorting();
+      renderFindGame();
+      setupPairsDeck();
+      renderPairs();
+      renderClassImages();
+      renderWordwall();
+      setupWordSearch();
+      renderWordSearch();
+      updateOverallProgress();
+    })();
+  </script>
+</body>
+</html>
