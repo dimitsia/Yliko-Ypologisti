@@ -31,6 +31,26 @@
     .shake-card {
       animation: gentleShake 0.35s ease-in-out;
     }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    @keyframes popCelebration {
+      0% { transform: scale(0.85); opacity: 0; }
+      65% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      border-radius: 4px;
+      pointer-events: none;
+      z-index: 60;
+      animation: confettiFall linear forwards;
+    }
+    .celebration-pop {
+      animation: popCelebration 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col">
@@ -41,6 +61,7 @@
           <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">
             Περιφερειακές Συσκευές &amp; Υλικό Υπολογιστή
           </h1>
+        </div>
         <!-- Συνολικός μετρητής προόδου (10 ταξινόμηση + 8 βρες εικόνα + 6 ζευγάρια + 8 κρυπτόλεξο = 32) -->
         <div class="w-full md:w-96 bg-slate-100 border border-slate-200 rounded-2xl p-3">
           <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
@@ -744,12 +765,13 @@
         wsAnchor: null, // { r, c }
         wsDragging: false,
         wsPreviewCells: [],
+        celebrated: {}, // tabId -> true
       };
 
       /* -------------------- ΗΧΟΙ WEB AUDIO & ΕΚΦΩΝΗΣΗ el-GR -------------------- */
       let audioCtx = null;
 
-      function playTone(isCorrect) {
+      function playTone(type) {
         if (!state.soundEnabled) return;
         try {
           const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -758,75 +780,161 @@
           if (audioCtx.state === 'suspended') audioCtx.resume();
 
           const now = audioCtx.currentTime;
-          const freqs = isCorrect ? [523.25, 659.25] : [220, 185];
-          freqs.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === 'ok' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(type === 'ok' ? 587.33 : 220, now);
+          if (type === 'ok') {
+            osc.frequency.setValueAtTime(880, now + 0.09);
+          }
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } catch (err) {
+          // Αγνόηση αν ο browser περιορίζει ήχο
+        }
+      }
+
+      // Σύντομη φανφάρα + κομφετί + κάρτα επιτυχίας για τις ασκήσεις 2, 3, 4, 6
+      function playFanfare() {
+        if (!state.soundEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            osc.type = isCorrect ? 'sine' : 'triangle';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-            gain.gain.setValueAtTime(0.08, now + idx * 0.09);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.16);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.11, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.32);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
-            osc.start(now + idx * 0.09);
-            osc.stop(now + idx * 0.09 + 0.17);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.34);
           });
         } catch (err) {
           // Αγνόηση αν ο browser περιορίζει ήχο
         }
       }
 
+      function launchConfetti() {
+        const colors = ['#0284c7', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444'];
+        for (let i = 0; i < 42; i += 1) {
+          const piece = document.createElement('span');
+          piece.className = 'confetti-piece';
+          piece.style.left = `${Math.random() * 100}vw`;
+          piece.style.width = `${8 + Math.random() * 7}px`;
+          piece.style.height = `${8 + Math.random() * 10}px`;
+          piece.style.backgroundColor = colors[i % colors.length];
+          piece.style.animationDuration = `${1.8 + Math.random() * 1.4}s`;
+          piece.style.animationDelay = `${Math.random() * 0.35}s`;
+          document.body.appendChild(piece);
+          setTimeout(() => piece.remove(), 3600);
+        }
+      }
+
+      function renderCelebrationBanner(tabId, done, title, nextTabId, nextLabel) {
+        const panel = document.getElementById(tabId);
+        if (!panel) return;
+        const container = panel.firstElementChild || panel;
+        let banner = document.getElementById(`celebrate-${tabId}`);
+
+        if (!done) {
+          delete state.celebrated[tabId];
+          if (banner) banner.remove();
+          return;
+        }
+
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = `celebrate-${tabId}`;
+          banner.setAttribute('role', 'status');
+          banner.className =
+            'celebration-pop mt-5 rounded-2xl border-2 border-emerald-400 bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white p-5 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-3.5';
+
+          const star = document.createElement('span');
+          star.className =
+            'w-12 h-12 rounded-2xl bg-amber-300 text-slate-900 text-2xl font-extrabold flex items-center justify-center shrink-0 shadow-xs';
+          star.textContent = '★';
+
+          const textWrap = document.createElement('div');
+          const heading = document.createElement('div');
+          heading.className = 'text-lg sm:text-xl font-extrabold';
+          heading.textContent = `Πέρασες την άσκηση! ${title}`;
+
+          const sub = document.createElement('div');
+          sub.className = 'text-xs sm:text-sm text-white/90 font-semibold mt-0.5';
+          sub.textContent = 'Τέλεια δουλειά — μπορείς να πας στην επόμενη.';
+
+          textWrap.appendChild(heading);
+          textWrap.appendChild(sub);
+          left.appendChild(star);
+          left.appendChild(textWrap);
+          banner.appendChild(left);
+
+          if (nextTabId) {
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.className =
+              'p-3.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-sm font-extrabold shadow-xs shrink-0 transition';
+            nextBtn.textContent = `${nextLabel} →`;
+            nextBtn.addEventListener('click', () => setActiveTab(nextTabId));
+            banner.appendChild(nextBtn);
+          }
+
+          container.appendChild(banner);
+        }
+
+        if (!state.celebrated[tabId]) {
+          state.celebrated[tabId] = true;
+          playFanfare();
+          launchConfetti();
+          speakGreek('Μπράβο! Πέρασες την άσκηση!');
+        }
+      }
+
       function speakGreek(text) {
+        if (!state.soundEnabled || !('speechSynthesis' in window)) return;
         try {
-          if (!('speechSynthesis' in window)) return;
           window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = 'el-GR';
-          utter.rate = 0.9;
+          utter.rate = 0.92;
           window.speechSynthesis.speak(utter);
         } catch (err) {
           // Αγνόηση αν δεν υποστηρίζεται εκφώνηση
         }
       }
 
-      const soundToggleBtn = document.getElementById('sound-toggle-btn');
-      soundToggleBtn.addEventListener('click', () => {
-        state.soundEnabled = !state.soundEnabled;
-        soundToggleBtn.textContent = state.soundEnabled ? 'Ήχος: ΝΑΙ' : 'Ήχος: ΟΧΙ';
-        soundToggleBtn.setAttribute('aria-pressed', String(!state.soundEnabled));
-      });
-
-      /* -------------------- ΚΑΡΤΕΛΕΣ ΠΛΟΗΓΗΣΗΣ -------------------- */
+      /* -------------------- ΠΛΟΗΓΗΣΗ ΚΑΡΤΕΛΩΝ -------------------- */
       function setActiveTab(tabId) {
         document.querySelectorAll('.tab-panel').forEach((panel) => {
           panel.classList.toggle('hidden', panel.id !== tabId);
         });
-
         document.querySelectorAll('.tab-btn').forEach((btn) => {
           const active = btn.dataset.tab === tabId;
-          btn.classList.toggle('bg-sky-600', active);
-          btn.classList.toggle('text-white', active);
-          btn.classList.toggle('border-sky-600', active);
-          btn.classList.toggle('shadow-sm', active);
-
-          btn.classList.toggle('bg-white', !active);
-          btn.classList.toggle('text-slate-700', !active);
-          btn.classList.toggle('border-slate-200', !active);
-          btn.classList.toggle('hover:bg-slate-50', !active);
-
+          btn.className = active
+            ? 'tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-sky-600 text-white border-sky-600 shadow-sm'
+            : 'tab-btn p-3 rounded-xl text-left text-xs sm:text-sm font-semibold border transition flex items-center justify-between gap-2 bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
           const badge = btn.querySelector('span:last-child');
           if (badge) {
-            badge.classList.toggle('bg-white/20', active);
-            badge.classList.toggle('text-white', active);
-            badge.classList.toggle('bg-slate-100', !active);
-            badge.classList.toggle('text-slate-600', !active);
+            badge.className = active
+              ? 'text-[11px] px-2 py-0.5 rounded-full bg-white/20 text-white'
+              : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
           }
         });
       }
-
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
-      });
 
       /* -------------------- ΣΥΝΟΛΙΚΗ ΠΡΟΟΔΟΣ -------------------- */
       function updateOverallProgress() {
@@ -834,11 +942,11 @@
         const findCount = Object.keys(state.findSolved).length;
         const pairsCount = Object.keys(state.matchedKeys).length;
         const wsCount = Object.keys(state.wsFound).length;
-        const totalDone = sortedCount + findCount + pairsCount + wsCount;
-        const totalItems = DEVICES.length + FIND_ROUNDS.length + PAIR_KEYS.length + WS_WORDS.length;
-        const pct = Math.round((totalDone / totalItems) * 100);
+        const total = DEVICES.length + FIND_ROUNDS.length + PAIR_KEYS.length + WS_WORDS.length;
+        const done = sortedCount + findCount + pairsCount + wsCount;
+        const pct = Math.round((done / total) * 100);
 
-        document.getElementById('overall-progress-text').textContent = `${totalDone} / ${totalItems} (${pct}%)`;
+        document.getElementById('overall-progress-text').textContent = `${done} / ${total} (${pct}%)`;
         document.getElementById('overall-progress-bar').style.width = `${pct}%`;
         document.getElementById('overall-progress-bar-wrap').setAttribute('aria-valuenow', String(pct));
         document.getElementById('overall-detail-sort').textContent = `Ταξινόμηση: ${sortedCount}/${DEVICES.length}`;
@@ -847,235 +955,160 @@
         document.getElementById('overall-detail-ws').textContent = `Κρυπτόλεξο: ${wsCount}/${WS_WORDS.length}`;
 
         document.getElementById('sort-score-pill').textContent = `Σκορ: ${sortedCount} / ${DEVICES.length}`;
-        document.getElementById('badge-sec1').textContent = `${sortedCount}/${DEVICES.length}`;
+        document.getElementById('badge-sec1').textContent =
+          sortedCount === DEVICES.length ? `✓ ${sortedCount}/${DEVICES.length}` : `${sortedCount}/${DEVICES.length}`;
         document.getElementById('find-score-pill').textContent = `${findCount} / ${FIND_ROUNDS.length}`;
-        document.getElementById('badge-sec2').textContent = `${findCount}/${FIND_ROUNDS.length}`;
+        document.getElementById('badge-sec2').textContent =
+          findCount === FIND_ROUNDS.length ? `✓ ${findCount}/${FIND_ROUNDS.length}` : `${findCount}/${FIND_ROUNDS.length}`;
         document.getElementById('pairs-score-pill').textContent = `${pairsCount} / ${PAIR_KEYS.length}`;
-        document.getElementById('badge-sec3').textContent = `${pairsCount}/${PAIR_KEYS.length}`;
+        document.getElementById('badge-sec3').textContent =
+          pairsCount === PAIR_KEYS.length ? `✓ ${pairsCount}/${PAIR_KEYS.length}` : `${pairsCount}/${PAIR_KEYS.length}`;
         document.getElementById('ws-score-pill').textContent = `${wsCount} / ${WS_WORDS.length}`;
-        document.getElementById('badge-sec6').textContent = `${wsCount}/${WS_WORDS.length}`;
+        document.getElementById('badge-sec6').textContent =
+          wsCount === WS_WORDS.length ? `✓ ${wsCount}/${WS_WORDS.length}` : `${wsCount}/${WS_WORDS.length}`;
+
+        renderCelebrationBanner('sec1', sortedCount === DEVICES.length, '2. Ταξινόμηση', 'sec2', '3. Βρες την εικόνα');
+        renderCelebrationBanner('sec2', findCount === FIND_ROUNDS.length, '3. Βρες την εικόνα', 'sec3', '4. Ζευγάρια');
+        renderCelebrationBanner('sec3', pairsCount === PAIR_KEYS.length, '4. Ζευγάρια', 'sec4', '5. Wordwall');
+        renderCelebrationBanner('sec6', wsCount === WS_WORDS.length, '6. Κρυπτόλεξο', 'sec7', '7. Κουίζ Κ.Μ.');
       }
 
-      /* -------------------- ΕΝΟΤΗΤΑ 1: ΤΑΞΙΝΟΜΗΣΗ -------------------- */
-      function setSortFeedback(kind, htmlMessage) {
+      /* -------------------- ΕΝΟΤΗΤΑ 2: ΤΑΞΙΝΟΜΗΣΗ -------------------- */
+      function setSortFeedback(message, kind) {
         const box = document.getElementById('sort-feedback');
-        box.className = 'mt-4 rounded-xl border px-4 py-3 text-sm';
-        if (kind === 'ok') {
-          box.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-900');
-        } else if (kind === 'error') {
-          box.classList.add('border-rose-200', 'bg-rose-50', 'text-rose-900');
-        } else {
-          box.classList.add('border-sky-200', 'bg-sky-50', 'text-sky-900');
-        }
-        box.innerHTML = htmlMessage;
+        const styles = {
+          info: 'mt-4 rounded-xl border border-sky-200 bg-sky-50 text-sky-900 px-4 py-3 text-sm',
+          ok: 'mt-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 px-4 py-3 text-sm',
+          err: 'mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 px-4 py-3 text-sm',
+        };
+        box.className = styles[kind] || styles.info;
+        box.textContent = message;
       }
 
-      function attemptPlacement(deviceId, targetCategory) {
+      function assignDeviceToCategory(deviceId, category) {
         const device = DEVICES.find((d) => d.id === deviceId);
         if (!device || state.placements[deviceId]) return;
 
-        if (device.category === targetCategory) {
-          state.placements[deviceId] = targetCategory;
+        if (device.category === category) {
+          state.placements[deviceId] = category;
           state.selectedDeviceId = null;
-          playTone(true);
-          setSortFeedback(
-            'ok',
-            `<strong>Σωστά!</strong> ${device.name} → <em>${CATEGORY_LABELS[targetCategory]}</em>. ${device.explanation}`
-          );
-          if (Object.keys(state.placements).length === DEVICES.length) {
-            setSortFeedback(
-              'ok',
-              `<strong>Μπράβο!</strong> Ταξινόμησες σωστά και τις ${DEVICES.length} περιφερειακές συσκευές.`
-            );
-          }
+          playTone('ok');
+          setSortFeedback(`Σωστό! ${device.name} → ${CATEGORY_LABELS[category]}. ${device.explanation}`, 'ok');
           renderSorting();
           updateOverallProgress();
         } else {
-          playTone(false);
-          setSortFeedback(
-            'error',
-            `<strong>Όχι ακόμη:</strong> Το «${device.name}» δεν ανήκει στην κατηγορία <em>${CATEGORY_LABELS[targetCategory]}</em>. Σκέψου αν στέλνει δεδομένα, δείχνει αποτέλεσμα ή κάνει και τα δύο.`
-          );
+          playTone('err');
+          setSortFeedback(`Όχι ακριβώς για «${device.name}». ${device.explanation}`, 'err');
+          const zone = document.querySelector(`.drop-zone[data-category="${category}"]`);
+          if (zone) {
+            zone.classList.remove('shake-card');
+            void zone.offsetWidth;
+            zone.classList.add('shake-card');
+          }
         }
       }
 
       function renderSorting() {
         const pool = document.getElementById('device-pool');
-        pool.innerHTML = '';
+        const hint = document.getElementById('selected-device-hint');
+        if (!pool) return;
 
+        pool.innerHTML = '';
         const unplaced = DEVICES.filter((d) => !state.placements[d.id]);
+
         if (unplaced.length === 0) {
-          const doneMsg = document.createElement('p');
-          doneMsg.className = 'text-sm font-medium text-emerald-700 py-2';
-          doneMsg.textContent = 'Όλες οι συσκευές μπήκαν στη σωστή κατηγορία.';
-          pool.appendChild(doneMsg);
+          pool.innerHTML = '<span class="text-sm font-semibold text-emerald-700">Όλες οι συσκευές μπήκαν στη σωστή θέση!</span>';
         } else {
           unplaced.forEach((device) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.draggable = true;
-            btn.dataset.deviceId = device.id;
             const selected = state.selectedDeviceId === device.id;
-            btn.className =
-              'p-3 rounded-xl text-sm font-semibold border transition cursor-grab active:cursor-grabbing ' +
-              (selected
-                ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
-                : 'bg-white text-slate-800 border-slate-300 hover:border-sky-400 hover:bg-sky-50');
+            btn.className = selected
+              ? 'p-3 rounded-xl border-2 border-sky-600 bg-sky-600 text-white text-sm font-bold shadow-sm transition'
+              : 'p-3 rounded-xl border border-slate-300 bg-white hover:border-sky-400 text-slate-800 text-sm font-semibold shadow-xs transition';
             btn.textContent = device.name;
 
             btn.addEventListener('click', () => {
               state.selectedDeviceId = state.selectedDeviceId === device.id ? null : device.id;
               renderSorting();
             });
-
             btn.addEventListener('dragstart', (e) => {
               state.selectedDeviceId = device.id;
-              e.dataTransfer.setData('text/plain', device.id);
-              e.dataTransfer.effectAllowed = 'move';
+              if (e.dataTransfer) e.dataTransfer.setData('text/plain', device.id);
             });
-
             pool.appendChild(btn);
           });
         }
 
-        const hint = document.getElementById('selected-device-hint');
-        if (state.selectedDeviceId) {
-          const dev = DEVICES.find((d) => d.id === state.selectedDeviceId);
-          hint.textContent = dev ? `Επιλεγμένο: ${dev.name} — πάτησε κατηγορία` : '';
-        } else {
-          hint.textContent = 'Καμία επιλεγμένη συσκευή';
-        }
+        const selDev = DEVICES.find((d) => d.id === state.selectedDeviceId);
+        hint.textContent = selDev
+          ? `Επιλεγμένη: ${selDev.name} — πάτησε μια κατηγορία`
+          : 'Καμία επιλεγμένη συσκευή';
 
         document.querySelectorAll('.drop-zone').forEach((zone) => {
           const cat = zone.dataset.category;
-          const placedHere = DEVICES.filter((d) => state.placements[d.id] === cat);
-          const countEl = zone.querySelector('.zone-count');
-          if (countEl) countEl.textContent = String(placedHere.length);
-
           const wrap = zone.querySelector('.zone-items');
+          const countEl = zone.querySelector('.zone-count');
           if (!wrap) return;
+
+          const items = DEVICES.filter((d) => state.placements[d.id] === cat);
           wrap.innerHTML = '';
-          if (placedHere.length === 0) {
-            const placeholder = document.createElement('span');
-            placeholder.className = 'text-xs text-slate-400 py-1';
-            placeholder.textContent = 'Άφησε ή πάτησε εδώ';
-            wrap.appendChild(placeholder);
-          } else {
-            placedHere.forEach((device) => {
-              const chip = document.createElement('span');
-              chip.className =
-                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold shadow-2xs';
-              chip.textContent = `✓ ${device.name}`;
-              chip.title = device.explanation;
-              wrap.appendChild(chip);
-            });
-          }
+          if (countEl) countEl.textContent = String(items.length);
+
+          items.forEach((device) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-bold shadow-xs';
+            chip.textContent = `✓ ${device.name}`;
+            wrap.appendChild(chip);
+          });
         });
       }
 
-      document.querySelectorAll('.drop-zone').forEach((zone) => {
-        const cat = zone.dataset.category;
-
-        zone.addEventListener('click', () => {
-          if (state.selectedDeviceId) {
-            attemptPlacement(state.selectedDeviceId, cat);
-          }
-        });
-
-        zone.addEventListener('keydown', (e) => {
-          if ((e.key === 'Enter' || e.key === ' ') && state.selectedDeviceId) {
-            e.preventDefault();
-            attemptPlacement(state.selectedDeviceId, cat);
-          }
-        });
-
-        zone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          zone.classList.add('ring-2', 'ring-sky-500');
-        });
-
-        zone.addEventListener('dragleave', () => {
-          zone.classList.remove('ring-2', 'ring-sky-500');
-        });
-
-        zone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          zone.classList.remove('ring-2', 'ring-sky-500');
-          const id = e.dataTransfer.getData('text/plain') || state.selectedDeviceId;
-          if (id) attemptPlacement(id, cat);
-        });
-      });
-
-      document.getElementById('sort-reset-btn').addEventListener('click', () => {
-        state.placements = {};
-        state.selectedDeviceId = null;
-        setSortFeedback('info', 'Η άσκηση μηδενίστηκε. Επίλεξε μια συσκευή για να ξαναξεκινήσεις.');
-        renderSorting();
-        updateOverallProgress();
-      });
-
-      /* -------------------- ΕΝΟΤΗΤΑ 2: ΒΡΕΣ ΤΗΝ ΕΙΚΟΝΑ -------------------- */
-      function renderFindGame() {
+      /* -------------------- ΕΝΟΤΗΤΑ 3: ΒΡΕΣ ΤΗΝ ΕΙΚΟΝΑ -------------------- */
+      function renderFindRound() {
         const round = FIND_ROUNDS[state.findRound];
-        const targetItem = VISUAL_DEVICES[round.target];
-        const isSolved = Boolean(state.findSolved[state.findRound]);
-
+        const target = VISUAL_DEVICES[round.target];
         document.getElementById('find-round-label').textContent = `Γύρος ${state.findRound + 1} / ${FIND_ROUNDS.length}`;
-        document.getElementById('find-target-word').textContent = targetItem.word;
+        document.getElementById('find-target-word').textContent = target.word;
 
         const grid = document.getElementById('find-options-grid');
-        grid.innerHTML = '';
-
         const feedback = document.getElementById('find-feedback');
         const nextBtn = document.getElementById('find-next-btn');
+        grid.innerHTML = '';
 
-        if (isSolved) {
-          feedback.textContent = '★ Μπράβο!';
-          feedback.className = 'text-lg font-extrabold text-emerald-700 min-h-[28px]';
-          nextBtn.classList.toggle('hidden', state.findRound >= FIND_ROUNDS.length - 1);
-        } else {
-          feedback.textContent = '';
-          feedback.className = 'text-base sm:text-lg font-extrabold text-slate-700 min-h-[28px]';
-          nextBtn.classList.add('hidden');
-        }
+        const solved = Boolean(state.findSolved[state.findRound]);
+        feedback.textContent = solved ? `Μπράβο! ${target.label}` : '';
+        feedback.className = solved
+          ? 'text-base sm:text-lg font-extrabold text-emerald-700 min-h-[28px]'
+          : 'text-base sm:text-lg font-extrabold text-slate-700 min-h-[28px]';
+        nextBtn.classList.toggle('hidden', !solved || state.findRound >= FIND_ROUNDS.length - 1);
 
         round.options.forEach((optKey) => {
           const item = VISUAL_DEVICES[optKey];
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.setAttribute('aria-label', 'Επιλογή εικόνας');
-
-          const rightCard = isSolved && optKey === round.target;
           btn.className =
-            'relative p-5 rounded-2xl border-4 transition flex items-center justify-center min-h-[176px] ' +
-            (rightCard
-              ? 'bg-emerald-50 border-emerald-500 shadow-sm'
-              : 'bg-slate-50 border-slate-200 hover:border-sky-400 hover:bg-sky-50');
-
+            solved && optKey === round.target
+              ? 'p-4 rounded-2xl border-4 border-emerald-500 bg-emerald-50 shadow-sm transition flex items-center justify-center'
+              : 'p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 hover:bg-white shadow-xs transition flex items-center justify-center';
+          btn.setAttribute('aria-label', item.label);
           btn.innerHTML = item.svg;
 
-          if (rightCard) {
-            const star = document.createElement('span');
-            star.className =
-              'absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-amber-400 text-slate-900 text-xl font-extrabold flex items-center justify-center shadow-xs';
-            star.textContent = '★';
-            btn.appendChild(star);
-          }
-
           btn.addEventListener('click', () => {
-            if (state.findSolved[state.findRound]) return;
             if (optKey === round.target) {
               state.findSolved[state.findRound] = true;
-              playTone(true);
-              renderFindGame();
+              playTone('ok');
+              speakGreek(target.label);
+              renderFindRound();
               updateOverallProgress();
             } else {
-              playTone(false);
-              feedback.textContent = 'Δοκίμασε ξανά';
-              feedback.className = 'text-base sm:text-lg font-extrabold text-amber-700 min-h-[28px]';
+              playTone('err');
+              feedback.textContent = 'Δοκίμασε άλλη εικόνα!';
+              feedback.className = 'text-base sm:text-lg font-extrabold text-rose-700 min-h-[28px]';
               btn.classList.remove('shake-card');
               void btn.offsetWidth;
-              btn.classList.add('shake-card', 'border-amber-400');
+              btn.classList.add('shake-card');
             }
           });
 
@@ -1083,137 +1116,67 @@
         });
       }
 
-      document.getElementById('find-speak-btn').addEventListener('click', () => {
-        const round = FIND_ROUNDS[state.findRound];
-        speakGreek(VISUAL_DEVICES[round.target].word.toLowerCase());
-      });
-
-      document.getElementById('find-next-btn').addEventListener('click', () => {
-        if (state.findRound < FIND_ROUNDS.length - 1) {
-          state.findRound += 1;
-          renderFindGame();
-        }
-      });
-
-      document.getElementById('find-restart-btn').addEventListener('click', () => {
-        state.findRound = 0;
-        state.findSolved = {};
-        renderFindGame();
-        updateOverallProgress();
-      });
-
-      /* -------------------- ΕΝΟΤΗΤΑ 3: ΤΑΙΡΙΑΞΕ ΤΑ ΖΕΥΓΑΡΙΑ + LIGHTBOX -------------------- */
-      const lightboxModal = document.getElementById('lightbox-modal');
-      const lightboxTitle = document.getElementById('lightbox-title');
-      const lightboxCaption = document.getElementById('lightbox-caption');
-      const lightboxBody = document.getElementById('lightbox-body');
-
-      function openLightbox(item) {
-        lightboxTitle.textContent = item.title;
-        lightboxCaption.textContent = item.caption || '';
-        lightboxBody.innerHTML = '';
-
-        if (item.svg) {
-          const holder = document.createElement('div');
-          holder.className = 'w-full max-w-md';
-          holder.innerHTML = item.svg;
-          lightboxBody.appendChild(holder);
-        } else if (item.src) {
-          const img = document.createElement('img');
-          img.src = item.src;
-          img.alt = item.title;
-          img.className = 'max-w-full max-h-[70vh] h-auto rounded-xl object-contain';
-          img.onerror = () => {
-            img.src = 'https://placehold.co/800x500/e2e8f0/334155?text=Image';
-          };
-          lightboxBody.appendChild(img);
-        }
-
-        lightboxModal.classList.remove('hidden');
-        document.getElementById('lightbox-close-btn').focus();
-      }
-
-      function closeLightbox() {
-        lightboxModal.classList.add('hidden');
-        lightboxBody.innerHTML = '';
-      }
-
-      document.getElementById('lightbox-close-btn').addEventListener('click', closeLightbox);
-      lightboxModal.addEventListener('click', (e) => {
-        if (e.target === lightboxModal) closeLightbox();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) {
-          closeLightbox();
-        }
-      });
-
-      function shuffleList(arr) {
+      /* -------------------- ΕΝΟΤΗΤΑ 4: ΖΕΥΓΑΡΙΑ -------------------- */
+      function shuffle(arr) {
         const copy = arr.slice();
         for (let i = copy.length - 1; i > 0; i -= 1) {
           const j = Math.floor(Math.random() * (i + 1));
-          const tmp = copy[i];
-          copy[i] = copy[j];
-          copy[j] = tmp;
+          [copy[i], copy[j]] = [copy[j], copy[i]];
         }
         return copy;
       }
 
-      function setupPairsDeck() {
-        const deck = [];
+      function buildPairsDeck() {
+        const cards = [];
         PAIR_KEYS.forEach((key) => {
-          deck.push({ id: `${key}-img`, key, kind: 'image' });
-          deck.push({ id: `${key}-lbl`, key, kind: 'label' });
+          cards.push({ key, kind: 'svg' });
+          cards.push({ key, kind: 'word' });
         });
-        state.pairCards = shuffleList(deck);
+        state.pairCards = shuffle(cards);
         state.flippedIndices = [];
         state.matchedKeys = {};
         state.pairLock = false;
+        renderPairs();
+        updateOverallProgress();
       }
 
       function renderPairs() {
         const grid = document.getElementById('pairs-grid');
-        grid.innerHTML = '';
-
         const feedback = document.getElementById('pairs-feedback');
-        if (Object.keys(state.matchedKeys).length === PAIR_KEYS.length) {
-          feedback.textContent = '★ Όλα τα ζευγάρια!';
-          feedback.className = 'mt-3 text-lg font-extrabold text-emerald-700 min-h-[26px]';
-        } else {
-          feedback.textContent = 'Εικόνα + λέξη';
-          feedback.className = 'mt-3 text-base font-extrabold text-sky-800 min-h-[26px]';
-        }
+        if (!grid) return;
 
+        grid.innerHTML = '';
         state.pairCards.forEach((card, idx) => {
-          const matched = Boolean(state.matchedKeys[card.key]);
-          const opened = matched || state.flippedIndices.includes(idx);
           const item = VISUAL_DEVICES[card.key];
+          const isMatched = Boolean(state.matchedKeys[card.key]);
+          const isSelected = state.flippedIndices.includes(idx);
+          const isRevealed = isMatched || isSelected;
 
-          const tile = document.createElement('div');
-          tile.className =
-            'relative rounded-2xl border-4 min-h-[152px] p-3 flex items-center justify-center transition ' +
-            (matched
-              ? 'bg-emerald-50 border-emerald-500'
-              : opened
-                ? 'bg-white border-sky-500 shadow-sm'
-                : 'bg-sky-600 border-sky-700 hover:bg-sky-500');
+          const wrap = document.createElement('div');
+          wrap.className = 'relative';
 
-          const mainBtn = document.createElement('button');
-          mainBtn.type = 'button';
-          mainBtn.className = 'w-full h-full min-h-[124px] flex items-center justify-center cursor-pointer';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isMatched;
+          btn.className = isMatched
+            ? 'w-full h-36 sm:h-40 p-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 flex items-center justify-center transition'
+            : isSelected
+              ? 'w-full h-36 sm:h-40 p-3 rounded-2xl border-4 border-sky-500 bg-sky-50 flex items-center justify-center shadow-sm transition'
+              : 'w-full h-36 sm:h-40 p-3 rounded-2xl border-2 border-sky-700 bg-sky-600 hover:bg-sky-500 text-white flex items-center justify-center shadow-xs transition';
 
-          if (!opened) {
-            mainBtn.setAttribute('aria-label', 'Άνοιγμα κάρτας');
-            mainBtn.innerHTML = '<span class="text-4xl font-extrabold text-white">?</span>';
-          } else if (card.kind === 'image') {
-            mainBtn.setAttribute('aria-label', item.label);
-            mainBtn.innerHTML = item.svg;
+          if (!isRevealed) {
+            // Κλειστή πλάτη κάρτας (παιχνίδι μνήμης)
+            btn.innerHTML = '<span class="text-4xl font-extrabold select-none">?</span>';
+            btn.setAttribute('aria-label', `Κλειστή κάρτα ${idx + 1}`);
+          } else if (card.kind === 'svg') {
+            btn.innerHTML = item.svg;
+            btn.setAttribute('aria-label', `Εικόνα: ${item.label}`);
           } else {
-            mainBtn.innerHTML = `<span class="text-xl sm:text-2xl font-extrabold text-slate-900 text-center">${item.label}</span>`;
+            btn.innerHTML = `<span class="text-base sm:text-lg font-extrabold text-slate-900 text-center">${item.word}</span>`;
           }
 
-          mainBtn.addEventListener('click', () => {
-            if (state.pairLock || matched || state.flippedIndices.includes(idx)) return;
+          btn.addEventListener('click', () => {
+            if (state.pairLock || isMatched || state.flippedIndices.includes(idx)) return;
             state.flippedIndices.push(idx);
             renderPairs();
 
@@ -1225,421 +1188,337 @@
               if (c1.key === c2.key && c1.kind !== c2.kind) {
                 state.matchedKeys[c1.key] = true;
                 state.flippedIndices = [];
-                playTone(true);
+                playTone('ok');
+                speakGreek(VISUAL_DEVICES[c1.key].label);
+                feedback.textContent = `Ζευγάρι! ${VISUAL_DEVICES[c1.key].label}`;
+                feedback.className = 'mt-3 text-base font-extrabold text-emerald-700 min-h-[26px]';
                 renderPairs();
                 updateOverallProgress();
               } else {
                 state.pairLock = true;
-                playTone(false);
+                playTone('err');
+                feedback.textContent = 'Δεν ταιριάζουν — ξαναδοκίμασε!';
+                feedback.className = 'mt-3 text-base font-extrabold text-rose-700 min-h-[26px]';
                 setTimeout(() => {
                   state.flippedIndices = [];
                   state.pairLock = false;
                   renderPairs();
-                }, 700);
+                }, 650);
               }
             }
           });
 
-          tile.appendChild(mainBtn);
+          wrap.appendChild(btn);
 
-          if (opened && card.kind === 'image') {
+          // Το κουμπί μεγέθυνσης φαίνεται μόνο όταν η κάρτα εικόνας έχει γυρίσει
+          if (isRevealed && card.kind === 'svg') {
             const zoomBtn = document.createElement('button');
             zoomBtn.type = 'button';
             zoomBtn.setAttribute('aria-label', `Μεγέθυνση: ${item.label}`);
             zoomBtn.className =
-              'absolute top-2 right-2 p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition';
-            zoomBtn.innerHTML = `
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
-              </svg>
-            `;
+              'absolute top-2 right-2 px-2.5 py-1.5 rounded-xl bg-white/95 border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold shadow-xs';
+            zoomBtn.textContent = '+';
             zoomBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              openLightbox({ title: item.label, caption: '', svg: item.svg });
+              openLightbox(item.label, 'Εικόνα συσκευής', item.svg);
             });
-            tile.appendChild(zoomBtn);
+            wrap.appendChild(zoomBtn);
           }
 
-          grid.appendChild(tile);
+          grid.appendChild(wrap);
         });
       }
 
-      function renderClassImages() {
-        const wrap = document.getElementById('class-images-wrap');
-        const grid = document.getElementById('class-images-grid');
-        grid.innerHTML = '';
-
-        if (!state.userImages.length) {
-          wrap.classList.add('hidden');
-          return;
-        }
-
-        wrap.classList.remove('hidden');
-        state.userImages.forEach((item) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className =
-            'rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 p-2.5 flex flex-col gap-2 transition';
-
-          const img = document.createElement('img');
-          img.src = item.src;
-          img.alt = item.title;
-          img.className = 'w-full h-36 object-contain rounded-xl bg-white';
-          img.onerror = () => {
-            img.src = 'https://placehold.co/640x380/e2e8f0/334155?text=Image';
-          };
-
-          const lbl = document.createElement('span');
-          lbl.className = 'text-sm font-bold text-slate-800 truncate w-full text-center';
-          lbl.textContent = item.title;
-
-          btn.appendChild(img);
-          btn.appendChild(lbl);
-          btn.addEventListener('click', () => openLightbox(item));
-          grid.appendChild(btn);
-        });
-      }
-
-      document.getElementById('pairs-restart-btn').addEventListener('click', () => {
-        setupPairsDeck();
-        renderPairs();
-        updateOverallProgress();
-      });
-
-      document.getElementById('user-images-input').addEventListener('change', (e) => {
-        try {
-          const files = Array.from(e.target.files || []);
-          if (!files.length) return;
-
-          files.forEach((file, idx) => {
-            if (!file.type.startsWith('image/')) return;
-            const objectUrl = URL.createObjectURL(file);
-            state.userImages.push({
-              id: `user-${Date.now()}-${idx}`,
-              title: file.name,
-              caption: '',
-              src: objectUrl,
-            });
-          });
-
-          renderClassImages();
-          e.target.value = '';
-        } catch (err) {
-          // Αγνόηση σφάλματος ανάγνωσης
-        }
-      });
-
-      /* -------------------- ΕΝΟΤΗΤΑ 4: WORDWALL -------------------- */
+      /* -------------------- ΕΝΟΤΗΤΑ 5: WORDWALL -------------------- */
       function renderWordwall() {
         const grid = document.getElementById('wordwall-grid');
+        if (!grid) return;
         grid.innerHTML = '';
 
         WORDWALL_ACTIVITIES.forEach((act) => {
           const card = document.createElement('article');
-          card.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 flex flex-col gap-3';
+          card.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3';
 
-          const title = document.createElement('h3');
-          title.className = 'text-base sm:text-lg font-bold text-slate-900';
-          title.textContent = act.title;
+          const header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center justify-between gap-3';
+          header.innerHTML = `
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">${act.title}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-0.5">${act.description}</p>
+            </div>
+            <a href="${act.url}" target="_blank" rel="noopener noreferrer" class="p-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+              Νέα καρτέλα
+            </a>
+          `;
+          card.appendChild(header);
 
-          const desc = document.createElement('p');
-          desc.className = 'text-xs sm:text-sm text-slate-600';
-          desc.textContent = act.description;
-
-          const actions = document.createElement('div');
-          actions.className = 'flex flex-wrap items-center gap-2 pt-1';
-
-          const toggleBtn = document.createElement('button');
-          toggleBtn.type = 'button';
-          toggleBtn.className =
-            'p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition';
-
-          const openLink = document.createElement('a');
-          openLink.href = act.url;
-          openLink.target = '_blank';
-          openLink.rel = 'noopener noreferrer';
-          openLink.className =
-            'p-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition';
-          openLink.textContent = 'Νέα καρτέλα';
-
-          const embedBox = document.createElement('div');
-          embedBox.className = 'hidden rounded-2xl border border-slate-200 bg-white p-2 sm:p-3';
-
-          let loaded = false;
-          function mountIframe() {
-            if (loaded) return;
-            loaded = true;
-            const iframe = document.createElement('iframe');
-            iframe.src = act.embedUrl;
-            iframe.title = act.title;
-            iframe.allowFullscreen = true;
-            iframe.setAttribute('frameborder', '0');
-            iframe.style.maxWidth = '100%';
-            iframe.className = 'w-full h-[380px] sm:h-[440px] rounded-xl block mx-auto';
-            embedBox.appendChild(iframe);
+          if (act.autoOpen && act.embedUrl) {
+            const frameWrap = document.createElement('div');
+            frameWrap.className = 'rounded-2xl border border-slate-200 bg-white p-2 sm:p-3';
+            frameWrap.innerHTML = `<iframe src="${act.embedUrl}" title="${act.title}" allowfullscreen frameborder="0" style="max-width: 100%" class="w-full h-[380px] sm:h-[440px] rounded-xl block mx-auto"></iframe>`;
+            card.appendChild(frameWrap);
           }
 
-          function setEmbedVisible(show) {
-            embedBox.classList.toggle('hidden', !show);
-            toggleBtn.textContent = show ? 'Απόκρυψη παιχνιδιού' : 'Παίξε εδώ';
-            if (show) mountIframe();
-          }
-
-          toggleBtn.addEventListener('click', () => {
-            setEmbedVisible(embedBox.classList.contains('hidden'));
-          });
-
-          setEmbedVisible(Boolean(act.autoOpen));
-
-          actions.appendChild(toggleBtn);
-          actions.appendChild(openLink);
-          card.appendChild(title);
-          card.appendChild(desc);
-          card.appendChild(actions);
-          card.appendChild(embedBox);
           grid.appendChild(card);
         });
       }
 
       /* -------------------- ΕΝΟΤΗΤΑ 6: ΚΡΥΠΤΟΛΕΞΟ -------------------- */
-      function setWsFeedback(kind, message) {
-        const box = document.getElementById('ws-feedback');
-        box.className = 'mt-4 rounded-xl border px-4 py-3 text-sm font-semibold';
-        if (kind === 'ok') {
-          box.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-900');
-        } else if (kind === 'error') {
-          box.classList.add('border-amber-200', 'bg-amber-50', 'text-amber-900');
-        } else {
-          box.classList.add('border-sky-200', 'bg-sky-50', 'text-sky-900');
-        }
-        box.textContent = message;
-      }
+      function initWordSearch() {
+        const grid = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
+        const dirs = [
+          [0, 1],
+          [1, 0],
+        ];
 
-      function buildWordSearchBoard() {
-        // Προσπάθεια τυχαίας τοποθέτησης (οριζόντια ή κάθετα)
-        for (let attempt = 0; attempt < 40; attempt += 1) {
-          const grid = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
-          const ordered = WS_WORDS.slice().sort((a, b) => b.length - a.length);
-          let allPlaced = true;
+        WS_WORDS.forEach((word) => {
+          let placed = false;
+          for (let attempt = 0; attempt < 150 && !placed; attempt += 1) {
+            const [dr, dc] = dirs[Math.floor(Math.random() * dirs.length)];
+            const maxR = dr ? WS_SIZE - word.length : WS_SIZE - 1;
+            const maxC = dc ? WS_SIZE - word.length : WS_SIZE - 1;
+            const r0 = Math.floor(Math.random() * (maxR + 1));
+            const c0 = Math.floor(Math.random() * (maxC + 1));
 
-          for (const word of ordered) {
-            const dirs = shuffleList([
-              [0, 1],
-              [1, 0],
-            ]);
-            let placed = false;
-
-            for (const [dr, dc] of dirs) {
-              const candidates = [];
-              for (let r = 0; r < WS_SIZE; r += 1) {
-                for (let c = 0; c < WS_SIZE; c += 1) {
-                  const endR = r + dr * (word.length - 1);
-                  const endC = c + dc * (word.length - 1);
-                  if (endR >= WS_SIZE || endC >= WS_SIZE) continue;
-
-                  let fits = true;
-                  for (let i = 0; i < word.length; i += 1) {
-                    const cell = grid[r + dr * i][c + dc * i];
-                    if (cell !== '' && cell !== word[i]) {
-                      fits = false;
-                      break;
-                    }
-                  }
-                  if (fits) candidates.push([r, c]);
-                }
-              }
-
-              if (candidates.length > 0) {
-                const [sr, sc] = candidates[Math.floor(Math.random() * candidates.length)];
-                for (let i = 0; i < word.length; i += 1) {
-                  grid[sr + dr * i][sc + dc * i] = word[i];
-                }
-                placed = true;
+            let fits = true;
+            for (let i = 0; i < word.length; i += 1) {
+              const ch = grid[r0 + dr * i][c0 + dc * i];
+              if (ch && ch !== word[i]) {
+                fits = false;
                 break;
               }
             }
-
-            if (!placed) {
-              allPlaced = false;
-              break;
-            }
-          }
-
-          if (allPlaced) {
-            for (let r = 0; r < WS_SIZE; r += 1) {
-              for (let c = 0; c < WS_SIZE; c += 1) {
-                if (!grid[r][c]) {
-                  grid[r][c] = WS_ALPHABET[Math.floor(Math.random() * WS_ALPHABET.length)];
-                }
+            if (fits) {
+              for (let i = 0; i < word.length; i += 1) {
+                grid[r0 + dr * i][c0 + dc * i] = word[i];
               }
+              placed = true;
             }
-            return grid;
-          }
-        }
-
-        // Σταθερή εφεδρική διάταξη αν αποτύχει η τυχαία
-        const fallback = Array.from({ length: WS_SIZE }, () => Array(WS_SIZE).fill(''));
-        const fixed = [
-          ['ΕΚΤΥΠΩΤΗΣ', 0, 0, 0, 1],
-          ['ΠΟΝΤΙΚΙ', 2, 0, 0, 1],
-          ['ΣΑΡΩΤΗΣ', 4, 0, 0, 1],
-          ['ΜΗΤΡΙΚΗ', 6, 0, 0, 1],
-          ['ΚΑΜΕΡΑ', 8, 0, 0, 1],
-          ['ΟΘΟΝΗ', 9, 0, 0, 1],
-          ['ΗΧΕΙΑ', 1, 8, 1, 0],
-          ['ΜΙΚΡΟΦΩΝΟ', 1, 9, 1, 0],
-        ];
-        fixed.forEach(([word, sr, sc, dr, dc]) => {
-          for (let i = 0; i < word.length; i += 1) {
-            fallback[sr + dr * i][sc + dc * i] = word[i];
           }
         });
+
         for (let r = 0; r < WS_SIZE; r += 1) {
           for (let c = 0; c < WS_SIZE; c += 1) {
-            if (!fallback[r][c]) {
-              fallback[r][c] = WS_ALPHABET[(r * 7 + c * 3) % WS_ALPHABET.length];
+            if (!grid[r][c]) {
+              grid[r][c] = WS_ALPHABET[Math.floor(Math.random() * WS_ALPHABET.length)];
             }
           }
         }
-        return fallback;
-      }
 
-      function getLineCells(start, end) {
-        if (!start || !end) return [];
-        const dr = end.r - start.r;
-        const dc = end.c - start.c;
-        if (dr !== 0 && dc !== 0) return [];
-        const steps = Math.max(Math.abs(dr), Math.abs(dc));
-        const stepR = dr === 0 ? 0 : dr / Math.abs(dr);
-        const stepC = dc === 0 ? 0 : dc / Math.abs(dc);
-        const cells = [];
-        for (let i = 0; i <= steps; i += 1) {
-          cells.push({ r: start.r + stepR * i, c: start.c + stepC * i });
-        }
-        return cells;
-      }
-
-      function checkWordSearchCells(cells) {
-        if (cells.length < 2) return false;
-        const forward = cells.map(({ r, c }) => state.wsGrid[r][c]).join('');
-        const backward = forward.split('').reverse().join('');
-        const match = WS_WORDS.find((w) => !state.wsFound[w] && (w === forward || w === backward));
-
-        if (!match) return false;
-
-        state.wsFound[match] = true;
-        cells.forEach(({ r, c }) => {
-          state.wsFoundCells[`${r},${c}`] = true;
-        });
-        playTone(true);
-        speakGreek(match.toLowerCase());
-
-        if (Object.keys(state.wsFound).length === WS_WORDS.length) {
-          setWsFeedback('ok', '★ Μπράβο! Βρήκες όλες τις λέξεις στο κρυπτόλεξο.');
-        } else {
-          setWsFeedback('ok', `Βρήκες τη λέξη: ${match}!`);
-        }
-        updateOverallProgress();
-        return true;
-      }
-
-      function setupWordSearch() {
-        state.wsGrid = buildWordSearchBoard();
+        state.wsGrid = grid;
         state.wsFound = {};
         state.wsFoundCells = {};
         state.wsAnchor = null;
         state.wsDragging = false;
         state.wsPreviewCells = [];
-        setWsFeedback('info', 'Βρες τις 8 λέξεις οριζόντια ή κάθετα.');
+        document.getElementById('ws-feedback').textContent = 'Βρες τις 8 λέξεις οριζόντια ή κάθετα.';
+        renderWordSearch();
+        updateOverallProgress();
+      }
+
+      function getLineCells(a, b) {
+        const dr = b.r - a.r;
+        const dc = b.c - a.c;
+        const stepR = Math.sign(dr);
+        const stepC = Math.sign(dc);
+        if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return [];
+        const steps = Math.max(Math.abs(dr), Math.abs(dc));
+        const cells = [];
+        for (let i = 0; i <= steps; i += 1) {
+          cells.push({ r: a.r + stepR * i, c: a.c + stepC * i });
+        }
+        return cells;
+      }
+
+      function checkWordSearchSelection(a, b) {
+        const cells = getLineCells(a, b);
+        if (cells.length < 2) return false;
+        const forward = cells.map(({ r, c }) => state.wsGrid[r][c]).join('');
+        const backward = forward.split('').reverse().join('');
+        const match = WS_WORDS.find((w) => !state.wsFound[w] && (w === forward || w === backward));
+
+        if (match) {
+          state.wsFound[match] = true;
+          cells.forEach(({ r, c }) => {
+            state.wsFoundCells[`${r},${c}`] = true;
+          });
+          playTone('ok');
+          speakGreek(match);
+          document.getElementById('ws-feedback').textContent = `Βρήκες τη λέξη: ${match}!`;
+          renderWordSearch();
+          updateOverallProgress();
+          return true;
+        }
+        return false;
       }
 
       function renderWordSearch() {
         const gridEl = document.getElementById('ws-grid');
-        gridEl.innerHTML = '';
+        const listEl = document.getElementById('ws-word-list');
+        if (!gridEl || !listEl) return;
 
         const previewSet = new Set(state.wsPreviewCells.map(({ r, c }) => `${r},${c}`));
+        gridEl.innerHTML = '';
 
         for (let r = 0; r < WS_SIZE; r += 1) {
           for (let c = 0; c < WS_SIZE; c += 1) {
             const key = `${r},${c}`;
             const isFound = Boolean(state.wsFoundCells[key]);
+            const isAnchor = state.wsAnchor && state.wsAnchor.r === r && state.wsAnchor.c === c;
             const isPreview = previewSet.has(key);
-            const isAnchor = Boolean(state.wsAnchor && state.wsAnchor.r === r && state.wsAnchor.c === c);
 
-            const cellBtn = document.createElement('button');
-            cellBtn.type = 'button';
-            cellBtn.dataset.r = String(r);
-            cellBtn.dataset.c = String(c);
-            cellBtn.textContent = state.wsGrid[r][c];
-            cellBtn.className =
-              'aspect-square rounded-xl border text-sm sm:text-base font-extrabold flex items-center justify-center transition ' +
-              (isPreview || isAnchor
-                ? 'bg-sky-600 text-white border-sky-700 scale-105'
-                : isFound
-                  ? 'bg-emerald-500 text-white border-emerald-600'
-                  : 'bg-white text-slate-900 border-slate-200 hover:border-sky-400');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.r = String(r);
+            btn.dataset.c = String(c);
+            btn.textContent = state.wsGrid[r][c];
+            btn.className = isAnchor || isPreview
+              ? 'aspect-square rounded-lg bg-sky-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center shadow-xs'
+              : isFound
+                ? 'aspect-square rounded-lg bg-emerald-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center'
+                : 'aspect-square rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-slate-900 font-bold text-sm sm:text-base flex items-center justify-center';
 
-            cellBtn.addEventListener('pointerdown', (e) => {
+            btn.addEventListener('pointerdown', (e) => {
               e.preventDefault();
-              // Αν υπάρχει ήδη επιλεγμένο 1ο γράμμα σε ευθεία, κλείνει επιλογή με 2ο πάτημα
               if (state.wsAnchor && (state.wsAnchor.r !== r || state.wsAnchor.c !== c)) {
-                const line = getLineCells(state.wsAnchor, { r, c });
-                if (line.length >= 2 && checkWordSearchCells(line)) {
-                  state.wsAnchor = null;
-                  state.wsDragging = false;
-                  state.wsPreviewCells = [];
-                  renderWordSearch();
-                  return;
-                }
+                const ok = checkWordSearchSelection(state.wsAnchor, { r, c });
+                state.wsAnchor = ok ? null : { r, c };
+                state.wsPreviewCells = [];
+                renderWordSearch();
+                return;
               }
-
               state.wsAnchor = { r, c };
               state.wsDragging = true;
               state.wsPreviewCells = [{ r, c }];
               renderWordSearch();
             });
 
-            gridEl.appendChild(cellBtn);
+            gridEl.appendChild(btn);
           }
         }
 
-        const listEl = document.getElementById('ws-word-list');
         listEl.innerHTML = '';
         WS_WORDS.forEach((word) => {
           const found = Boolean(state.wsFound[word]);
           const li = document.createElement('li');
-          li.className =
-            'px-3.5 py-2.5 rounded-xl border text-sm font-extrabold flex items-center justify-between gap-2 ' +
-            (found
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800 line-through'
-              : 'bg-white border-slate-200 text-slate-800');
+          li.className = found
+            ? 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-extrabold line-through'
+            : 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold';
 
-          const txt = document.createElement('span');
-          txt.textContent = word;
+          const label = document.createElement('span');
+          label.textContent = found ? `✓ ${word}` : word;
 
           const speakBtn = document.createElement('button');
           speakBtn.type = 'button';
           speakBtn.setAttribute('aria-label', `Άκουσε ${word}`);
-          speakBtn.className = 'px-2 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-700 text-xs font-bold no-underline';
+          speakBtn.className = 'px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-extrabold';
           speakBtn.textContent = '♪';
-          speakBtn.addEventListener('click', () => speakGreek(word.toLowerCase()));
+          speakBtn.addEventListener('click', () => speakGreek(word));
 
-          li.appendChild(txt);
+          li.appendChild(label);
           li.appendChild(speakBtn);
           listEl.appendChild(li);
         });
       }
 
+      /* -------------------- LIGHTBOX & ΕΙΚΟΝΕΣ ΤΑΞΗΣ -------------------- */
+      function openLightbox(title, caption, htmlContent) {
+        document.getElementById('lightbox-title').textContent = title;
+        document.getElementById('lightbox-caption').textContent = caption || '';
+        document.getElementById('lightbox-body').innerHTML = htmlContent;
+        document.getElementById('lightbox-modal').classList.remove('hidden');
+      }
+
+      function closeLightbox() {
+        document.getElementById('lightbox-modal').classList.add('hidden');
+      }
+
+      function renderUserImages() {
+        const wrap = document.getElementById('class-images-wrap');
+        const grid = document.getElementById('class-images-grid');
+        if (!wrap || !grid) return;
+        wrap.classList.toggle('hidden', state.userImages.length === 0);
+        grid.innerHTML = '';
+
+        state.userImages.forEach((img) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-2 text-left hover:border-sky-400 transition';
+          btn.innerHTML = `
+            <img src="${img.src}" alt="${img.title}" class="w-full h-32 object-cover rounded-xl" />
+            <div class="text-xs font-bold text-slate-800 mt-1.5 truncate">${img.title}</div>
+          `;
+          btn.addEventListener('click', () => {
+            openLightbox(img.title, img.caption, `<img src="${img.src}" alt="${img.title}" class="max-h-[70vh] w-auto rounded-xl" />`);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /* -------------------- ΕΚΚΙΝΗΣΗ & EVENT LISTENERS -------------------- */
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      soundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundBtn.textContent = state.soundEnabled ? 'Ήχος: ΝΑΙ' : 'Ήχος: ΟΧΙ';
+        soundBtn.setAttribute('aria-pressed', String(!state.soundEnabled));
+      });
+
+      document.querySelectorAll('.drop-zone').forEach((zone) => {
+        const cat = zone.dataset.category;
+        zone.addEventListener('click', () => {
+          if (state.selectedDeviceId) assignDeviceToCategory(state.selectedDeviceId, cat);
+        });
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const id = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || state.selectedDeviceId;
+          if (id) assignDeviceToCategory(id, cat);
+        });
+      });
+
+      document.getElementById('sort-reset-btn').addEventListener('click', () => {
+        state.placements = {};
+        state.selectedDeviceId = null;
+        setSortFeedback('Επίλεξε μια συσκευή από τη λίστα για να ξεκινήσεις.', 'info');
+        renderSorting();
+        updateOverallProgress();
+      });
+
+      document.getElementById('find-speak-btn').addEventListener('click', () => {
+        const target = VISUAL_DEVICES[FIND_ROUNDS[state.findRound].target];
+        speakGreek(target.label);
+      });
+
+      document.getElementById('find-next-btn').addEventListener('click', () => {
+        if (state.findRound < FIND_ROUNDS.length - 1) {
+          state.findRound += 1;
+          renderFindRound();
+        }
+      });
+
+      document.getElementById('find-restart-btn').addEventListener('click', () => {
+        state.findRound = 0;
+        state.findSolved = {};
+        renderFindRound();
+        updateOverallProgress();
+      });
+
+      document.getElementById('pairs-restart-btn').addEventListener('click', buildPairsDeck);
+      document.getElementById('ws-restart-btn').addEventListener('click', initWordSearch);
+
       document.getElementById('ws-grid').addEventListener('pointermove', (e) => {
         if (!state.wsDragging || !state.wsAnchor) return;
-        const target = document.elementFromPoint(e.clientX, e.clientY);
-        if (!target || !target.dataset || target.dataset.r === undefined) return;
-        const r = Number(target.dataset.r);
-        const c = Number(target.dataset.c);
-        const line = getLineCells(state.wsAnchor, { r, c });
-        if (line.length > 0) {
-          state.wsPreviewCells = line;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        if (!el || el.dataset.r === undefined) return;
+        const cells = getLineCells(state.wsAnchor, { r: Number(el.dataset.r), c: Number(el.dataset.c) });
+        if (cells.length) {
+          state.wsPreviewCells = cells;
           renderWordSearch();
         }
       });
@@ -1647,33 +1526,44 @@
       window.addEventListener('pointerup', () => {
         if (!state.wsDragging) return;
         state.wsDragging = false;
-        if (state.wsPreviewCells.length >= 2) {
-          const matched = checkWordSearchCells(state.wsPreviewCells);
-          if (!matched) {
-            playTone(false);
-            setWsFeedback('error', 'Δεν είναι λέξη της λίστας — δοκίμασε ξανά.');
+        if (state.wsAnchor && state.wsPreviewCells.length > 1) {
+          const last = state.wsPreviewCells[state.wsPreviewCells.length - 1];
+          if (checkWordSearchSelection(state.wsAnchor, last)) {
+            state.wsAnchor = null;
+            state.wsPreviewCells = [];
+            renderWordSearch();
           }
-          state.wsAnchor = null;
-          state.wsPreviewCells = [];
-          renderWordSearch();
         }
       });
 
-      document.getElementById('ws-restart-btn').addEventListener('click', () => {
-        setupWordSearch();
-        renderWordSearch();
-        updateOverallProgress();
+      document.getElementById('user-images-input').addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.userImages.push({
+              id: `${Date.now()}-${Math.random()}`,
+              title: file.name.replace(/\.[^.]+$/, ''),
+              caption: 'Εικόνα τάξης',
+              src: String(reader.result),
+            });
+            renderUserImages();
+          };
+          reader.readAsDataURL(file);
+        });
       });
 
-      /* -------------------- ΑΡΧΙΚΟΠΟΙΗΣΗ -------------------- */
+      document.getElementById('lightbox-close-btn').addEventListener('click', closeLightbox);
+      document.getElementById('lightbox-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'lightbox-modal') closeLightbox();
+      });
+
       renderSorting();
-      renderFindGame();
-      setupPairsDeck();
-      renderPairs();
-      renderClassImages();
+      renderFindRound();
+      buildPairsDeck();
       renderWordwall();
-      setupWordSearch();
-      renderWordSearch();
+      initWordSearch();
+      setActiveTab('sec5');
       updateOverallProgress();
     })();
   </script>
